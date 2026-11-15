@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visión por Computadora · Fruit Ninja con tus manos</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  body { --accent: var(--cyan); overflow: hidden; background: #050810; }
+  #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #cam { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 3;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 16px 22px; pointer-events: none;
+  }
+  .hud .back { pointer-events: auto; background: rgba(5, 8, 16, .85); }
+  .hud .mid, .hud .right { text-align: center; text-shadow: 0 2px 8px #000; }
+  .hud .lbl { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #c7d2fe; font-weight: 800; }
+  .hud .val { font-size: 56px; font-weight: 900; line-height: 1; }
+  #combo { height: 26px; color: var(--amber); font-weight: 900; font-size: 22px; }
+
+  #pipbox {
+    position: fixed; right: 18px; bottom: 18px; z-index: 3; width: 264px;
+    background: rgba(5, 8, 16, .92); border: 1.5px solid var(--line); border-radius: 16px;
+    padding: 10px;
+  }
+  #pip { width: 100%; height: auto; display: block; border-radius: 10px; background: #050810; }
+  #pipbox .cap { margin-top: 8px; font-size: 14px; line-height: 1.35; color: #c7d2fe; }
+  #pipbox .cap b { color: var(--cyan); }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .panel {
+    width: min(620px, 100%); max-height: 94vh; overflow: auto;
+    background: rgba(10, 15, 31, .93); border: 1.5px solid var(--line);
+    border-radius: 24px; padding: 28px 30px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .panel h1 { font-size: 36px; }
+  .panel .lead { font-size: 20px; color: #dbe4ff; line-height: 1.45; }
+  .panel .tips { color: var(--muted); font-size: 16px; line-height: 1.5; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  #status { font-size: 16px; }
+  .bigscore { font-size: 84px; font-weight: 900; line-height: 1; color: var(--accent); }
+  .stats { display: flex; gap: 22px; color: var(--muted); font-size: 18px; }
+  .stats b { color: var(--text); }
+  #result .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 700px) { #result .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<video id="cam" playsinline muted></video>
+
+<div class="hud">
+  <a class="back" href="../index.html">← Estaciones</a>
+  <div class="mid">
+    <div class="lbl">Puntos</div>
+    <div class="val" id="score">0</div>
+    <div id="combo"></div>
+  </div>
+  <div class="right">
+    <div class="lbl">Tiempo</div>
+    <div class="val" id="time">22</div>
+  </div>
+</div>
+
+<img class="unab-logo unab-corner" src="../assets/unab-ingenieria.png" alt="Universidad Andrés Bello · Facultad de Ingeniería">
+
+<div id="pipbox">
+  <canvas id="pip" width="240" height="180"></canvas>
+  <div class="cap"><b>👁 Lo que ve el computador:</b> <span id="pipTxt">esperando cámara…</span></div>
+</div>
+
+<div id="menu" class="overlay">
+  <div class="panel">
+    <div class="badge">Estación 1 · Visión por Computadora</div>
+    <h1>Fruit Ninja con tus manos</h1>
+    <p class="lead">Mueve tu <b>dedo índice</b> como si fuera una espada. Corta las frutas 🍎🍉🍊 y <b>evita las bombas 💣</b>. ¡Solo 22 segundos!</p>
+    <p class="tips">Párate a ~1 metro de la cámara, con buena luz. Puedes practicar ahora mismo: mira cómo el computador sigue tu mano en el cuadro de la derecha. →</p>
+    <div class="row">
+      <button id="startBtn" class="btn" disabled>Cargando cámara…</button>
+      <button id="mouseBtn" class="btn ghost small" type="button">Jugar con mouse</button>
+    </div>
+    <div><span id="status" class="chip">Iniciando…</span></div>
+  </div>
+</div>
+
+<div id="result" class="overlay" hidden>
+  <div class="panel">
+    <div class="badge">¡Tiempo!</div>
+    <div class="row" style="gap:26px">
+      <div>
+        <div class="stats"><span>Puntaje</span></div>
+        <div class="bigscore" id="r-score">0</div>
+      </div>
+      <div class="stats" style="flex-direction:column;gap:4px">
+        <span>Frutas cortadas: <b id="r-cuts">0</b></span>
+        <span>Mejor combo: <b id="r-combo">0</b></span>
+      </div>
+    </div>
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div id="r-name"></div>
+        <div id="r-board"></div>
+      </div>
+      <div class="learn">
+        <span class="tag">🧠 ¿Qué pasó aquí?</span>
+        Tu cámara toma ~30 imágenes por segundo. Una <b>red neuronal</b>, entrenada con miles de fotos de manos, marca <b>21 puntos</b> (nudillos y puntas de los dedos) en cada imagen. El juego solo sigue la punta de tu índice.
+        <br><br>
+        <span class="tag">🎓 En la carrera</span>
+        Esto es <b>Visión por Computadora</b>, una aplicación de la <b>Inteligencia Artificial</b>. En la carrera la base la ves en ramos como <b>Fundamentos de Inteligencia Artificial</b> y <b>Aprendizaje de Máquina</b>. Se usa en autos autónomos, diagnóstico médico con imágenes, filtros de Instagram y realidad aumentada.
+      </div>
+    </div>
+    <div class="row">
+      <button id="againBtn" class="btn">Jugar de nuevo</button>
+      <a class="btn ghost" href="../index.html" style="text-decoration:none">Siguiente estación →</a>
+    </div>
+  </div>
+</div>
+
+<script>window.HAND_EXTERNAL = true;   // esta estación ya maneja la cámara: el control con la mano solo aporta el cursor</script>
+<script src="../shared/common.js"></script>
+<script src="../shared/handcursor.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const stage = $('#stage'), ctx = stage.getContext('2d', { alpha: false });
+  const pipc = $('#pip'), pctx = pipc.getContext('2d');
+  const video = $('#cam');
+  const elScore = $('#score'), elTime = $('#time'), elCombo = $('#combo');
+
+  const GAME_SECONDS = 22;
+  const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  const FRUITS = [
+    { e: '🍎', c: '#ef4444' }, { e: '🍉', c: '#f43f5e' }, { e: '🍊', c: '#fb923c' },
+    { e: '🍋', c: '#facc15' }, { e: '🍇', c: '#a855f7' }, { e: '🍓', c: '#ef4444' },
+    { e: '🍍', c: '#fde047' }, { e: '🥝', c: '#84cc16' }
+  ];
+  const CONN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+                [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+  // Rendimiento: el lienzo se dibuja a 1x (no a 2x en pantallas Retina) y los emojis se pre-dibujan una sola vez.
+  let W = 0, H = 0, spriteSize = 0, sprites = {};
+  const GRAV = () => H * 1.15;
+  const rad = () => Math.max(38, Math.min(W, H) * 0.075);
+
+  function buildSprites() {
+    const r = rad(); spriteSize = Math.ceil(r * 2.1); sprites = {};
+    const all = FRUITS.map((f) => f.e).concat(['💣']);
+    for (const e of all) {
+      const c = document.createElement('canvas'); c.width = c.height = spriteSize;
+      const g = c.getContext('2d');
+      g.font = (r * 1.9) + 'px ' + EMOJI_FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(e, spriteSize / 2, spriteSize / 2 + r * 0.11);
+      sprites[e] = c;
+    }
+  }
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    stage.width = W; stage.height = H;
+    buildSprites();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- estado ----------
+  let state = 'menu';              // menu | playing | over
+  let forceMouse = false, camReady = false, camFailed = false;
+  let landmarker = null, hands = [], lastVideoTime = -1, detErrors = 0;
+  let detCount = 0, fps = 0, fpsT = performance.now();
+  let ptrs = [];
+  let fruits = [], halves = [], parts = [], pops = [];
+  let score = 0, cuts = 0, bestCombo = 0, combo = 0, lastCutT = 0, timeLeft = GAME_SECONDS, elapsed = 0;
+  let spawnT = 1, flash = 0, shownScore = -1, shownTime = -1, shownCombo = '';
+
+  const mode = () => (forceMouse || camFailed) ? 'mouse' : 'camera';
+
+  // ---------- UI ----------
+  const startBtn = $('#startBtn'), statusEl = $('#status'), pipTxt = $('#pipTxt');
+  function setStatus(text, cls) { statusEl.textContent = text; statusEl.className = 'chip ' + (cls || ''); }
+  function refreshMenu() {
+    if (mode() === 'mouse') {
+      startBtn.disabled = false; startBtn.textContent = '▶ Empezar (mouse)';
+      setStatus(camFailed ? '⚠ Sin cámara: se juega con el mouse' : '🖱 Modo mouse', 'warn');
+      pipTxt.textContent = 'modo mouse (sin cámara)';
+    } else if (camReady) {
+      startBtn.disabled = false; startBtn.textContent = '▶ Empezar';
+      setStatus('📷 Cámara lista: muestra tu mano', 'ok');
+    } else {
+      startBtn.disabled = true; startBtn.textContent = 'Cargando cámara…';
+    }
+    drawPip();
+  }
+  $('#mouseBtn').onclick = () => { forceMouse = !forceMouse; $('#mouseBtn').textContent = forceMouse ? 'Usar cámara' : 'Jugar con mouse'; ptrs = []; hands = []; refreshMenu(); };
+
+  // ---------- cámara + modelo (si falla, queda el mouse) ----------
+  async function initCamera() {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Sin acceso a cámara');
+      setStatus('Pidiendo acceso a la cámara…');
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 }, facingMode: 'user' }, audio: false });
+      video.srcObject = stream;
+      await video.play();
+      setStatus('Cargando IA de manos…');
+      const mp = await import('../vendor/mediapipe/vision_bundle.mjs');
+      const fileset = await mp.FilesetResolver.forVisionTasks('../vendor/mediapipe/wasm');
+      // numHands: 1 -> con 2, la IA busca una segunda mano en cada cuadro y se pone lenta
+      const opts = (delegate) => ({
+        baseOptions: { modelAssetPath: '../vendor/mediapipe/hand_landmarker.task', delegate },
+        runningMode: 'VIDEO', numHands: 1,
+        minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+      });
+      try { landmarker = await mp.HandLandmarker.createFromOptions(fileset, opts('GPU')); }
+      catch (e) { console.warn('GPU no disponible, usando CPU', e); landmarker = await mp.HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+      camReady = true;
+    } catch (err) {
+      console.error('Cámara/IA no disponible:', err);
+      camFailed = true;
+    }
+    refreshMenu();
+  }
+
+  // ---------- punteros (dedo o mouse) ----------
+  function mapLm(lm) {
+    const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+    const s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
+    return { x: (W - dw) / 2 + (1 - lm.x) * dw, y: (H - dh) / 2 + lm.y * dh };
+  }
+  function feedTips(tips, now, alpha, ttl) {
+    const used = new Set();
+    for (const t of tips) {
+      let best = null, bd = 1e9;
+      for (const p of ptrs) { if (used.has(p)) continue; const d = Math.hypot(p.x - t.x, p.y - t.y); if (d < bd) { bd = d; best = p; } }
+      if (best && bd < W * 0.3) { moveTo(best, t.x, t.y, now, alpha); used.add(best); }
+      else { const p = { x: t.x, y: t.y, trail: [{ x: t.x, y: t.y, t: now }], seen: now, ttl }; ptrs.push(p); used.add(p); }
+    }
+  }
+  function moveTo(p, x, y, now, alpha) {
+    const px = p.x, py = p.y;
+    p.x = px + (x - px) * alpha; p.y = py + (y - py) * alpha; p.seen = now;
+    p.trail.push({ x: p.x, y: p.y, t: now });
+    if (state !== 'over') sliceCheck(px, py, p.x, p.y, now);
+  }
+  function distSeg(px, py, x0, y0, x1, y1) {
+    const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy;
+    let t = l2 ? ((px - x0) * dx + (py - y0) * dy) / l2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x0 + t * dx), py - (y0 + t * dy));
+  }
+  window.addEventListener('pointermove', (e) => {
+    if (mode() !== 'mouse') return;
+    feedTips([{ x: e.clientX, y: e.clientY }], performance.now(), 1, 500);
+  });
+
+  // ---------- juego ----------
+  function sliceCheck(x0, y0, x1, y1, now) {
+    if (Math.hypot(x1 - x0, y1 - y0) < 6) return;
+    for (const f of fruits) {
+      if (f.cut) continue;
+      if (distSeg(f.x, f.y, x0, y0, x1, y1) <= f.r * 0.9) cut(f, x1 - x0, y1 - y0, now);
+    }
+  }
+  function cut(f, dx, dy, now) {
+    f.cut = true;
+    const playing = state === 'playing';
+    if (f.bomb) {
+      flash = 1;
+      if (playing) { score = Math.max(0, score - 15); combo = 0; popup(f.x, f.y, '-15 💥', '#fb7185', 40); }
+      ICI.beep(110, 0.25, 'sawtooth', 0.06);
+      for (let i = 0; i < 14; i++) addPart(f.x, f.y, '#fb923c', 420);
+      return;
+    }
+    if (now - lastCutT < 900) combo++; else combo = 1;
+    lastCutT = now;
+    const bonus = 5 * Math.min(combo - 1, 6);
+    if (playing) {
+      score += 10 + bonus; cuts++; bestCombo = Math.max(bestCombo, combo);
+      popup(f.x, f.y - f.r, '+' + (10 + bonus), '#fff', 34);
+      if (combo >= 2) popup(W / 2, H * 0.28, 'COMBO x' + combo + '!', '#fbbf24', 52);
+    }
+    ICI.beep(520 + combo * 70, 0.09, 'triangle', 0.05);
+    const n = Math.hypot(dx, dy) || 1, nx = -dy / n, ny = dx / n;
+    for (const side of [-1, 1]) {
+      halves.push({ x: f.x, y: f.y, vx: f.vx + nx * 170 * side, vy: f.vy + ny * 170 * side - 60, rot: f.rot, vr: side * (1 + Math.random() * 3), r: f.r, e: f.f.e, side });
+    }
+    for (let i = 0; i < 9; i++) addPart(f.x, f.y, f.f.c, 320);
+  }
+  function addPart(x, y, c, sp) {
+    const a = Math.random() * Math.PI * 2, s = sp * (0.3 + Math.random());
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, life: 1, c, r: 3 + Math.random() * 5 });
+  }
+  function popup(x, y, text, color, size) { pops.push({ x, y, text, color, size, life: 1 }); }
+
+  function spawnFruit(bomb) {
+    const r = rad(), g = GRAV();
+    const peak = H * (0.55 + Math.random() * 0.3);
+    const vy = -Math.sqrt(2 * g * peak), T = 2 * Math.abs(vy) / g;
+    const x = W * (0.12 + Math.random() * 0.76), tx = W * (0.25 + Math.random() * 0.5);
+    fruits.push({ x, y: H + r, vx: (tx - x) / T * 0.8, vy, r, rot: 0, vr: (Math.random() - 0.5) * 4, bomb, f: FRUITS[Math.floor(Math.random() * FRUITS.length)], cut: false });
+  }
+  function spawnWave() {
+    const k = elapsed < 5 ? 1 + (Math.random() < 0.5) : 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < k; i++) spawnFruit(state === 'playing' && elapsed > 3 && Math.random() < 0.13);
+  }
+
+  function showHud() {
+    const t = Math.max(0, Math.ceil(timeLeft));
+    if (score !== shownScore) { shownScore = score; elScore.textContent = score; }
+    if (t !== shownTime) { shownTime = t; elTime.textContent = t; }
+  }
+  function startGame() {
+    if (startBtn.disabled) return;
+    ICI.beep(660, 0.12, 'triangle', 0.05);
+    if (window.HandUI) window.HandUI.pointer(false);   // jugando, el dedo corta frutas (no hace clic)
+    state = 'playing'; score = 0; cuts = 0; bestCombo = 0; combo = 0; elapsed = 0; timeLeft = GAME_SECONDS;
+    fruits = []; halves = []; parts = []; pops = []; spawnT = 0.3; flash = 0;
+    $('#menu').hidden = true; $('#result').hidden = true;
+    shownScore = shownTime = -1; shownCombo = ''; elCombo.textContent = ''; showHud();
+  }
+  function endGame() {
+    state = 'over';
+    if (window.HandUI) window.HandUI.pointer(true);    // en el resultado el dedo vuelve a ser cursor
+    ICI.stamp('vision');
+    ICI.beep(392, 0.25, 'triangle', 0.05);
+    $('#r-score').textContent = score; $('#r-cuts').textContent = cuts; $('#r-combo').textContent = 'x' + bestCombo;
+    const nameEl = $('#r-name'), boardEl = $('#r-board');
+    ICI.renderBoard(boardEl, 'vision', {});
+    nameEl.innerHTML = '';
+    if (score > 0 && ICI.qualifies('vision', score)) {
+      ICI.nameEntry(nameEl, (name) => {
+        if (name == null) return;
+        const idx = ICI.addScore('vision', { name, score, label: score + ' pts' });
+        ICI.renderBoard(boardEl, 'vision', { highlight: idx });
+      });
+    }
+    $('#result').hidden = false;
+  }
+  function backToMenu() {
+    if (window.HandUI) window.HandUI.pointer(true);
+    state = 'menu'; fruits = []; halves = []; parts = []; pops = []; spawnT = 1;
+    $('#result').hidden = true; $('#menu').hidden = false;
+    score = 0; timeLeft = GAME_SECONDS; shownScore = shownTime = -1; elCombo.textContent = ''; showHud();
+  }
+  startBtn.onclick = startGame;
+  $('#againBtn').onclick = () => { $('#result').hidden = true; state = 'menu'; startGame(); };
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if ((e.key === ' ' || e.key === 'Enter') && state === 'menu') { e.preventDefault(); startGame(); }
+    else if (e.key === 'Escape' && state !== 'menu') backToMenu();
+  });
+
+  // ---------- detección ----------
+  function detect(now) {
+    if (!landmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+    lastVideoTime = video.currentTime;
+    try {
+      const res = landmarker.detectForVideo(video, now);
+      hands = res.landmarks || [];
+      detCount++;
+      feedTips(hands.map((h) => mapLm(h[8])), now, 0.85, 200);
+      if (window.HandUI) window.HandUI.feed(hands[0] ? mapLm(hands[0][8]) : null, now, hands[0] ? window.HandUI.pinchOf(hands[0]) : false);
+      drawPip();                                   // el cuadro "lo que ve el computador" solo cambia con cada detección
+    } catch (err) {
+      console.error(err);
+      if (++detErrors > 8) { camFailed = true; refreshMenu(); }
+    }
+  }
+
+  // ---------- update / render ----------
+  function update(dt, now) {
+    ptrs = ptrs.filter((p) => now - p.seen < p.ttl);
+    for (const p of ptrs) while (p.trail.length && now - p.trail[0].t > 220) p.trail.shift();
+
+    if (state === 'playing') {
+      elapsed += dt; timeLeft -= dt;
+      showHud();
+      const cs = (combo >= 2 && now - lastCutT < 900) ? 'Combo x' + combo : '';
+      if (cs !== shownCombo) { shownCombo = cs; elCombo.textContent = cs; }
+      if (timeLeft <= 0) endGame();
+    }
+    if (state !== 'over') {
+      spawnT -= dt;
+      if (spawnT <= 0) {
+        spawnWave();
+        spawnT = state === 'playing' ? (0.9 - 0.4 * Math.min(1, elapsed / GAME_SECONDS)) * (0.8 + Math.random() * 0.5) : 1.6;
+      }
+    }
+    const g = GRAV();
+    for (const f of fruits) { f.vy += g * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt; }
+    fruits = fruits.filter((f) => !f.cut && !(f.y > H + f.r * 2 && f.vy > 0));
+    for (const h of halves) { h.vy += g * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; }
+    halves = halves.filter((h) => h.y < H + h.r * 2);
+    for (const p of parts) { p.vy += g * 0.6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.6; }
+    parts = parts.filter((p) => p.life > 0);
+    for (const p of pops) { p.y -= 50 * dt; p.life -= dt * 1.1; }
+    pops = pops.filter((p) => p.life > 0);
+    flash = Math.max(0, flash - dt * 2.5);
+  }
+
+  function render() {
+    if (mode() === 'camera' && video.readyState >= 2) {
+      const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+      const s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
+      ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1);
+      ctx.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(5,8,20,.42)'; ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#10183a'; ctx.fillRect(0, 0, W, H);
+    }
+    for (const f of fruits) {
+      const sp = sprites[f.bomb ? '💣' : f.f.e], sz = f.r * 2.1;
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+      if (f.bomb) { ctx.fillStyle = 'rgba(239,68,68,.28)'; ctx.beginPath(); ctx.arc(0, 0, f.r * 1.1, 0, 7); ctx.fill(); }
+      ctx.drawImage(sp, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    }
+    for (const h of halves) {
+      const sp = sprites[h.e], sz = h.r * 2.1, hw = spriteSize / 2;
+      ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.rot);
+      if (h.side < 0) ctx.drawImage(sp, 0, 0, hw, spriteSize, -sz / 2, -sz / 2, sz / 2, sz);
+      else ctx.drawImage(sp, hw, 0, hw, spriteSize, 0, -sz / 2, sz / 2, sz);
+      ctx.restore();
+    }
+    for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+
+    // estela del dedo / mouse (sin sombras: son lo más caro de dibujar)
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const p of ptrs) {
+      const tr = p.trail, n = tr.length;
+      if (n > 1) {
+        ctx.beginPath(); ctx.moveTo(tr[0].x, tr[0].y);
+        for (let i = 1; i < n; i++) ctx.lineTo(tr[i].x, tr[i].y);
+        ctx.strokeStyle = 'rgba(34,211,238,.35)'; ctx.lineWidth = 20; ctx.stroke();
+        ctx.strokeStyle = 'rgba(224,251,255,.95)'; ctx.lineWidth = 7; ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(34,211,238,.35)'; ctx.beginPath(); ctx.arc(p.x, p.y, 20, 0, 7); ctx.fill();
+      ctx.fillStyle = '#e0fbff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 7); ctx.fill();
+    }
+    if (pops.length) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      for (const p of pops) {
+        ctx.globalAlpha = Math.min(1, p.life * 1.6);
+        ctx.font = '900 ' + p.size + 'px -apple-system,Helvetica,Arial,sans-serif';
+        ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (flash > 0) { ctx.fillStyle = 'rgba(251,113,133,' + (flash * 0.45) + ')'; ctx.fillRect(0, 0, W, H); }
+
+    if (state === 'playing' && mode() === 'camera' && camReady && !ptrs.length) {
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = '700 26px -apple-system,Helvetica,Arial,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('✋ Muestra tu mano a la cámara', W / 2, H - 40);
+    }
+  }
+
+  function drawPip() {
+    const pw = pipc.width, ph = pipc.height;
+    pctx.fillStyle = '#050810'; pctx.fillRect(0, 0, pw, ph);
+    pctx.strokeStyle = 'rgba(255,255,255,.05)'; pctx.lineWidth = 1;
+    pctx.beginPath();
+    for (let x = 0; x < pw; x += 24) { pctx.moveTo(x, 0); pctx.lineTo(x, ph); }
+    for (let y = 0; y < ph; y += 24) { pctx.moveTo(0, y); pctx.lineTo(pw, y); }
+    pctx.stroke();
+    if (mode() !== 'camera') return;
+    for (const h of hands) {
+      pctx.strokeStyle = 'rgba(34,211,238,.9)'; pctx.lineWidth = 2; pctx.beginPath();
+      for (const [a, b] of CONN) { pctx.moveTo((1 - h[a].x) * pw, h[a].y * ph); pctx.lineTo((1 - h[b].x) * pw, h[b].y * ph); }
+      pctx.stroke();
+      h.forEach((q, i) => {
+        pctx.fillStyle = i === 8 ? '#fbbf24' : '#fff';
+        pctx.beginPath(); pctx.arc((1 - q.x) * pw, q.y * ph, i === 8 ? 6 : 3.2, 0, 7); pctx.fill();
+      });
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (mode() === 'camera' && camReady) detect(now);
+    update(dt, now);
+    render();
+    if (now - fpsT >= 1000) {
+      fps = Math.round(detCount * 1000 / (now - fpsT)); detCount = 0; fpsT = now;
+      if (mode() === 'camera' && camReady) pipTxt.innerHTML = hands.length ? '<b>' + hands.length * 21 + ' puntos</b> · ' + fps + ' cuadros/s' : 'sin mano a la vista · ' + fps + ' cuadros/s';
+    }
+    requestAnimationFrame(frame);
+  }
+
+  refreshMenu();
+  requestAnimationFrame(frame);
+  initCamera();
+})();
+</script>
+</body>
+</html>

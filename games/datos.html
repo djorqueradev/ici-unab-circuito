@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datos · Tú eres un dato</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  body { --accent: #f472b6; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 24px 36px; }
+  h1 { font-size: clamp(30px, 4vw, 46px); }
+  .lead { color: #dbe4ff; font-size: 20px; line-height: 1.45; margin: 8px 0 18px; }
+  .meta { display: flex; justify-content: space-between; color: var(--muted); font-weight: 700; font-size: 18px; margin-bottom: 10px; }
+  .progress { height: 8px; background: rgba(255, 255, 255, .08); border-radius: 6px; overflow: hidden; margin-bottom: 16px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .q { font-size: clamp(24px, 3vw, 32px); font-weight: 800; margin-bottom: 16px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .opts { grid-template-columns: 1fr; } }
+  .opt {
+    appearance: none; cursor: pointer; font-family: inherit; color: var(--text);
+    display: flex; align-items: center; gap: 14px; text-align: left;
+    background: rgba(255, 255, 255, .06); border: 2px solid var(--line); border-radius: 18px; padding: 18px 20px;
+    font-size: 22px; font-weight: 700; transition: border-color .15s, background .15s, transform .1s;
+  }
+  .opt .em { font-size: 40px; line-height: 1; }
+  .opt:hover:not(:disabled) { border-color: var(--accent); background: rgba(244, 114, 182, .12); transform: translateY(-2px); }
+  .opt:disabled { cursor: default; opacity: .55; }
+  .opt.mine { opacity: 1; border-color: var(--accent); background: rgba(244, 114, 182, .18); }
+
+  .sql { margin-top: 18px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 16px; background: #02060f; border: 1.5px solid #1e293b; color: #7dd3fc; border-radius: 12px; padding: 12px 16px; word-break: break-word; }
+  .sql .k { color: #f472b6; font-weight: 700; }
+  .bars { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .bar { display: grid; grid-template-columns: 150px 1fr 90px; gap: 10px; align-items: center; font-size: 17px; font-weight: 700; }
+  @media (max-width: 640px) { .bar { grid-template-columns: 100px 1fr 70px; } }
+  .bar .track { height: 20px; border-radius: 10px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+  .bar .fill { height: 100%; width: 0; background: #64748b; border-radius: 10px; transition: width .6s ease; }
+  .bar.mine .fill { background: var(--accent); }
+  .bar .pc { text-align: right; color: var(--muted); }
+  .note { margin-top: 12px; font-size: 18px; color: #dbe4ff; line-height: 1.45; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 16px; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  tr.me td { background: rgba(244, 114, 182, .18); font-weight: 800; }
+  .bigscore { font-size: 64px; font-weight: 900; color: var(--accent); line-height: 1; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  .priv { color: var(--muted); font-size: 14px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html">← Estaciones</a>
+  <span class="badge">Estación 5 · Datos</span>
+  <img class="unab-logo" src="../assets/unab-ingenieria.png" alt="Universidad Andrés Bello · Facultad de Ingeniería">
+</div>
+
+<div class="wrap">
+  <h1>Tú eres un dato 📊</h1>
+  <p class="lead">Responde 4 preguntas rápidas. Cada respuesta se guarda como un <b>registro en una base de datos</b>, y verás cómo se compara con la de los demás visitantes.</p>
+
+  <section class="card" id="play">
+    <div class="meta"><span id="qNum">Pregunta 1 / 4</span><span id="qCount"></span></div>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="q" id="qText"></div>
+    <div class="opts" id="opts"></div>
+    <div id="after" hidden>
+      <div class="sql" id="sql"></div>
+      <div class="bars" id="bars"></div>
+      <p class="note" id="note"></p>
+      <div class="row"><button class="btn" id="next">Siguiente →</button><span class="chip">Enter o espacio</span></div>
+    </div>
+    <p class="priv">🔒 Es anónimo: no se guarda tu nombre y los datos quedan solo en este computador.</p>
+  </section>
+
+  <section class="card" id="end" hidden>
+    <div class="badge">¡Quedaste registrado!</div>
+    <div class="row" style="margin-top:6px;align-items:flex-end;gap:22px">
+      <div><div class="bigscore" id="eNum">#1</div><div style="color:var(--muted)">eres el visitante número…</div></div>
+      <div id="eMatch" style="font-size:20px;line-height:1.4;flex:1;min-width:220px"></div>
+    </div>
+    <div class="sql" id="eSql" style="margin-top:16px"></div>
+    <table id="tbl"></table>
+    <div class="cols">
+      <div class="learn">
+        <span class="tag">🧠 ¿Qué pasó aquí?</span>
+        Cada respuesta tuya fue una <b>fila</b> en una tabla. Una <b>base de datos</b> las guarda ordenadas, y con una consulta como la de arriba puedes resumir miles de filas en segundos. Cuando encuentras <b>patrones</b> en esos datos, eso es <b>ciencia de datos</b>.
+        <br><br>
+        <span class="tag">🎓 En la carrera</span>
+        Lo ves en <b>Base de Datos</b>, <b>Minería de Datos</b> y <b>Ciencia de Datos</b>. Así deciden Spotify qué canción mostrarte, o un supermercado qué producto poner cerca de otro.
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div id="eTop" class="note" style="margin-top:0"></div>
+        <div class="row" style="margin-top:0">
+          <button class="btn" id="again">Otra persona</button>
+          <a class="btn ghost" href="../index.html" style="text-decoration:none">Siguiente estación →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../shared/common.js"></script>
+<script src="../shared/handcursor.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const Q = [
+    { id: 'app', q: '¿Qué app usas más en tu celular?', opts: [['📸', 'Instagram'], ['🎵', 'TikTok'], ['💬', 'WhatsApp'], ['▶️', 'YouTube']] },
+    { id: 'sleep', q: '¿Cuántas horas duermes en promedio?', opts: [['🥱', 'Menos de 6'], ['😴', '6 a 7'], ['🛌', '8'], ['🦥', '9 o más']] },
+    { id: 'food', q: '¿Cuál es tu comida favorita?', opts: [['🍕', 'Pizza'], ['🍣', 'Sushi'], ['🌭', 'Completo'], ['🥟', 'Empanada']] },
+    { id: 'hobby', q: '¿Qué prefieres en tu tiempo libre?', opts: [['⚽', 'Deporte'], ['🎮', 'Videojuegos'], ['🎧', 'Música'], ['🎨', 'Arte o dibujo']] }
+  ];
+  let qi, answers, answered, rows;
+  const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
+
+  function start() {
+    qi = 0; answers = {}; rows = ICI.db.all();
+    $('#end').hidden = true; $('#play').hidden = false;
+    show();
+  }
+  function show() {
+    const q = Q[qi]; answered = false;
+    $('#qNum').textContent = 'Pregunta ' + (qi + 1) + ' / ' + Q.length;
+    $('#qCount').textContent = rows.length ? 'Visitantes en la base de datos: ' + rows.length : 'Aún no hay visitantes: ¡eres el primero!';
+    $('#bar').style.width = (qi / Q.length * 100) + '%';
+    $('#qText').textContent = q.q;
+    const box = $('#opts'); box.innerHTML = '';
+    q.opts.forEach(([em, label]) => {
+      const b = document.createElement('button'); b.className = 'opt'; b.dataset.v = label;
+      b.innerHTML = '<span class="em">' + em + '</span><span></span>'; b.lastChild.textContent = label;
+      b.onclick = () => answer(label);
+      box.appendChild(b);
+    });
+    $('#after').hidden = true;
+  }
+  function answer(label) {
+    if (answered) return; answered = true;
+    const q = Q[qi]; answers[q.id] = label;
+    ICI.beep(560, 0.08, 'triangle', 0.05);
+    document.querySelectorAll('#opts .opt').forEach((b) => { b.disabled = true; if (b.dataset.v === label) b.classList.add('mine'); });
+    // distribución: visitantes anteriores + tu respuesta
+    const all = rows.map((r) => r[q.id]).concat([label]);
+    const counts = {}; q.opts.forEach(([, l]) => { counts[l] = 0; }); all.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
+    const total = all.length;
+    $('#sql').innerHTML = '<span class="k">SELECT</span> ' + q.id + ', <span class="k">COUNT</span>(*) <span class="k">FROM</span> visitantes <span class="k">GROUP BY</span> ' + q.id + ';';
+    const bars = $('#bars'); bars.innerHTML = '';
+    q.opts.forEach(([em, l]) => {
+      const d = document.createElement('div'); d.className = 'bar' + (l === label ? ' mine' : '');
+      d.innerHTML = '<span></span><div class="track"><div class="fill"></div></div><span class="pc"></span>';
+      d.children[0].textContent = em + ' ' + l;
+      d.children[2].textContent = pct(counts[l], total) + '% (' + counts[l] + ')';
+      bars.appendChild(d);
+      requestAnimationFrame(() => requestAnimationFrame(() => { d.querySelector('.fill').style.width = pct(counts[l], total) + '%'; }));
+    });
+    const same = counts[label] - 1, others = total - 1;
+    $('#note').textContent = others === 0 ? '¡Eres el primer visitante en responder! Con más personas, esta tabla se irá llenando.'
+      : same === 0 ? 'Eres el único de ' + others + ' visitantes que eligió «' + label + '» 🦄'
+      : 'El ' + pct(same, others) + '% de los visitantes anteriores (' + same + ' de ' + others + ') eligió lo mismo que tú.';
+    $('#next').textContent = qi === Q.length - 1 ? 'Ver mi registro →' : 'Siguiente →';
+    $('#after').hidden = false;
+  }
+  function next() {
+    if (!answered) return;
+    if (qi < Q.length - 1) { qi++; show(); } else finish();
+  }
+  function finish() {
+    const prev = rows;
+    const me = ICI.db.insert(Object.assign({ ts: Date.now() }, answers));
+    ICI.stamp('datos');
+    ICI.beep(784, 0.18, 'triangle', 0.06);
+    const all = ICI.db.all();
+    $('#play').hidden = true; $('#end').hidden = false;
+    $('#eNum').textContent = '#' + me.id;
+    // ¿coincides con la opción más popular?
+    let match = 0; const tops = [];
+    Q.forEach((q) => {
+      const c = {}; all.forEach((r) => { c[r[q.id]] = (c[r[q.id]] || 0) + 1; });
+      const best = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
+      if (c[answers[q.id]] === c[best]) match++;
+      tops.push(q.opts.find(([, l]) => l === best)[0] + ' ' + best + ' (' + pct(c[best], all.length) + '%)');
+    });
+    $('#eMatch').innerHTML = prev.length === 0
+      ? '¡Eres el primero! Cuando lleguen más visitantes podremos comparar perfiles.'
+      : 'Coincides con la opción más popular en <b>' + match + ' de ' + Q.length + '</b> preguntas. ' + (match >= 3 ? 'Eres muy «promedio» 😄' : match <= 1 ? '¡Tu perfil es poco común! 🦄' : 'Un perfil equilibrado.');
+    $('#eSql').innerHTML = '<span class="k">SELECT</span> * <span class="k">FROM</span> visitantes <span class="k">ORDER BY</span> id <span class="k">DESC LIMIT</span> 5;';
+    const last = all.slice(-5).reverse();
+    const t = $('#tbl'); t.innerHTML = '<tr><th>id</th><th>app</th><th>sueño</th><th>comida</th><th>tiempo libre</th></tr>';
+    last.forEach((r) => {
+      const tr = document.createElement('tr'); if (r.id === me.id) tr.className = 'me';
+      [r.id, r.app, r.sleep, r.food, r.hobby].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      t.appendChild(tr);
+    });
+    $('#eTop').innerHTML = '<b>Lo más popular entre los ' + all.length + ' visitantes:</b><br>' + tops.map((s) => ICI.esc(s)).join('<br>');
+  }
+  $('#next').onclick = next;
+  $('#again').onclick = start;
+  window.addEventListener('keydown', (e) => {
+    if ($('#play').hidden) { if (e.key === 'Enter') start(); return; }
+    if (!answered) { const n = '1234'.indexOf(e.key); if (n >= 0 && Q[qi].opts[n]) answer(Q[qi].opts[n][1]); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); }
+  });
+  start();
+})();
+</script>
+</body>
+</html>

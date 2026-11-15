@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingeniería Civil Informática · Circuito de estaciones</title>
+<link rel="stylesheet" href="shared/style.css">
+<style>
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 28px 36px; }
+  header { text-align: center; margin-bottom: 26px; }
+  .eyebrow { color: var(--cyan); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: 14px; }
+  h1 {
+    font-size: clamp(34px, 5.2vw, 60px);
+    margin: 8px 0 10px;
+    background: linear-gradient(90deg, #22d3ee, #a78bfa 55%, #34d399);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { color: var(--muted); font-size: clamp(17px, 2vw, 22px); }
+
+  .passport {
+    display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
+    margin: 22px 0 28px;
+  }
+  .passport .label { color: var(--muted); font-weight: 700; font-size: 17px; }
+  .stamp {
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 2.5px dashed var(--line);
+    display: grid; place-items: center; font-size: 24px;
+    color: var(--muted); transition: all .3s;
+  }
+  .stamp.on { border-style: solid; background: rgba(255, 255, 255, .1); transform: rotate(-8deg) scale(1.05); }
+  #done { color: var(--green); font-weight: 800; font-size: 19px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 980px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+
+  a.station {
+    display: flex; flex-direction: column; gap: 10px;
+    text-decoration: none; color: inherit;
+    padding: 22px; min-height: 200px; position: relative;
+    border-radius: var(--radius);
+    background: linear-gradient(160deg, rgba(23, 33, 63, .95), rgba(14, 20, 42, .95));
+    border: 1.5px solid var(--line);
+    transition: transform .15s, border-color .15s, box-shadow .15s;
+  }
+  a.station:hover, a.station:focus-visible {
+    transform: translateY(-4px); border-color: var(--c);
+    box-shadow: 0 14px 40px -12px var(--c); outline: none;
+  }
+  .station .top { display: flex; align-items: center; justify-content: space-between; }
+  .station .num { font-weight: 900; color: var(--c); font-size: 15px; letter-spacing: .12em; }
+  .station .emoji { font-size: 42px; line-height: 1; }
+  .station .area { color: var(--c); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+  .station h2 { font-size: 24px; }
+  .station p { color: var(--muted); font-size: 16px; line-height: 1.4; flex: 1; }
+  .station .go { color: var(--c); font-weight: 800; font-size: 18px; }
+  .station .ok { display: none; }
+  .station.done .ok { display: inline-block; }
+
+  footer { margin-top: 30px; text-align: center; color: var(--muted); font-size: 15px; }
+  footer button { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="unab-logo hero" src="assets/unab-ingenieria.png" alt="Universidad Andrés Bello · Facultad de Ingeniería">
+    <div class="eyebrow">Día de las Ciencias · UNAB</div>
+    <h1>Ingeniería Civil Informática</h1>
+    <p class="sub">Juega, descubre cómo funciona por dentro y completa las 6 estaciones.</p>
+    <p class="sub" style="font-size:16px;margin-top:6px">🖐 <b>Sin mouse ni teclado:</b> apunta con el dedo índice y mantén el círculo sobre una estación (o pellizca con pulgar e índice).</p>
+  </header>
+
+  <div class="passport" aria-label="Pasaporte de estaciones">
+    <span class="label">Tu pasaporte:</span>
+    <div class="stamp" data-s="vision">👋</div>
+    <div class="stamp" data-s="ia">🧠</div>
+    <div class="stamp" data-s="ciber">🛡️</div>
+    <div class="stamp" data-s="algo">🧩</div>
+    <div class="stamp" data-s="datos">📊</div>
+    <div class="stamp" data-s="prog">🤖</div>
+    <span id="done" hidden>🎉 ¡Circuito completo! Pide tu premio.</span>
+  </div>
+
+  <main class="grid">
+    <a class="station" data-s="vision" href="games/vision.html" style="--c:var(--cyan)">
+      <div class="top"><span class="num">ESTACIÓN 1</span><span class="chip ok">✓ Completada</span></div>
+      <div class="emoji">👋</div>
+      <div class="area">Visión por Computadora</div>
+      <h2>Fruit Ninja con tus manos</h2>
+      <p>Corta frutas en el aire usando solo tu dedo. ¿Cómo hace un computador para «ver» tu mano?</p>
+      <div class="go">Jugar →</div>
+    </a>
+
+    <a class="station" data-s="ia" href="games/ia.html" style="--c:var(--violet)">
+      <div class="top"><span class="num">ESTACIÓN 2</span><span class="chip ok">✓ Completada</span></div>
+      <div class="emoji">🧠</div>
+      <div class="area">Machine Learning</div>
+      <h2>La IA que te lee la mente</h2>
+      <p>Piedra, papel o tijera contra una inteligencia artificial que aprende de ti en cada jugada.</p>
+      <div class="go">Jugar →</div>
+    </a>
+
+    <a class="station" data-s="ciber" href="games/ciber.html" style="--c:var(--green)">
+      <div class="top"><span class="num">ESTACIÓN 3</span><span class="chip ok">✓ Completada</span></div>
+      <div class="emoji">🛡️</div>
+      <div class="area">Ciberseguridad</div>
+      <h2>¿Real o falso? + Hackea tu clave</h2>
+      <p>Detecta mensajes trampa y descubre cuánto demora un hacker en romper una contraseña.</p>
+      <div class="go">Jugar →</div>
+    </a>
+
+    <a class="station" data-s="algo" href="games/algoritmos.html" style="--c:var(--amber)">
+      <div class="top"><span class="num">ESTACIÓN 4</span><span class="chip ok">✓ Completada</span></div>
+      <div class="emoji">🧩</div>
+      <div class="area">Algoritmos</div>
+      <h2>Tú vs el algoritmo</h2>
+      <p>Resuelve un laberinto y compáralo con las «recetas» que usan Google Maps y los videojuegos.</p>
+      <div class="go">Jugar →</div>
+    </a>
+
+    <a class="station" data-s="datos" href="games/datos.html" style="--c:#f472b6">
+      <div class="top"><span class="num">ESTACIÓN 5</span><span class="chip ok">✓ Completada</span></div>
+      <div class="emoji">📊</div>
+      <div class="area">Datos</div>
+      <h2>Tú eres un dato</h2>
+      <p>Responde 4 preguntas, conviértete en un registro de una base de datos y compárate con los demás visitantes.</p>
+      <div class="go">Jugar →</div>
+    </a>
+
+    <a class="station" data-s="prog" href="games/programacion.html" style="--c:#60a5fa">
+      <div class="top"><span class="num">ESTACIÓN 6</span><span class="chip ok">✓ Completada</span></div>
+      <div class="emoji">🤖</div>
+      <div class="area">Programación</div>
+      <h2>Programa al robot</h2>
+      <p>Arma un programa con bloques para guiar a un robot hasta la meta. ¿Descubrirás el poder de los bucles?</p>
+      <div class="go">Jugar →</div>
+    </a>
+  </main>
+
+  <footer>
+    Atajos: <kbd>1</kbd> a <kbd>6</kbd> abren cada estación · <kbd>F</kbd> pantalla completa ·
+    <button id="reset" type="button">reiniciar pasaporte y rankings</button>
+  </footer>
+</div>
+
+<script src="shared/common.js"></script>
+<script src="shared/handcursor.js"></script>
+<script>
+  function paint() {
+    const st = ICI.stamps();
+    let n = 0;
+    document.querySelectorAll('[data-s]').forEach((el) => {
+      const on = !!st[el.dataset.s];
+      if (el.classList.contains('stamp')) el.classList.toggle('on', on);
+      if (el.classList.contains('station')) el.classList.toggle('done', on);
+      if (on && el.classList.contains('stamp')) n++;
+    });
+    document.getElementById('done').hidden = n < 6;
+  }
+  paint();
+  window.addEventListener('pageshow', paint);
+
+  const links = [...document.querySelectorAll('a.station')];
+  document.addEventListener('keydown', (e) => {
+    const i = '123456'.indexOf(e.key);
+    if (i >= 0 && links[i]) location.href = links[i].getAttribute('href');
+  });
+  document.getElementById('reset').onclick = () => {
+    if (confirm('¿Borrar sellos y rankings de este computador?')) { ICI.resetAll(); paint(); }
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciberseguridad · ¿Real o falso? + Hackea tu clave</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  body { --accent: var(--green); }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 24px 36px; }
+  h1 { font-size: clamp(30px, 4vw, 46px); }
+  .lead { color: #dbe4ff; font-size: 20px; line-height: 1.45; margin: 8px 0 18px; }
+  .tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tab {
+    appearance: none; cursor: pointer; font-family: inherit; font-weight: 800; font-size: 18px;
+    padding: 12px 20px; border-radius: 14px; border: 2px solid var(--line); background: transparent; color: var(--muted);
+  }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #04120c; }
+
+  .meta { display: flex; justify-content: space-between; color: var(--muted); font-weight: 700; font-size: 18px; margin-bottom: 12px; }
+  .msg { background: #0b1226; border: 1.5px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+  .msg .head { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 16px; margin-bottom: 10px; flex-wrap: wrap; }
+  .msg .ch { background: rgba(255, 255, 255, .1); border-radius: 8px; padding: 3px 10px; font-weight: 800; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+  .msg .from { font-weight: 700; color: #fff; }
+  .msg .body { font-size: 22px; line-height: 1.45; }
+  .msg .link { margin-top: 12px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 18px; color: #7dd3fc; text-decoration: underline; word-break: break-all; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .ans { font-size: 22px; padding: 18px; border-radius: 16px; }
+  .ans.real { background: #34d399; }
+  .ans.fake { background: #fb7185; }
+  .fb { margin-top: 16px; padding: 16px 18px; border-radius: 14px; font-size: 19px; line-height: 1.5; }
+  .fb.good { background: rgba(52, 211, 153, .15); border: 1.5px solid var(--green); }
+  .fb.bad { background: rgba(251, 113, 133, .15); border: 1.5px solid var(--red); }
+  .fb b.t { display: block; font-size: 22px; margin-bottom: 4px; }
+  .progress { height: 8px; background: rgba(255, 255, 255, .08); border-radius: 6px; overflow: hidden; margin-bottom: 14px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+  @media (max-width: 760px) { .cols, .answers { grid-template-columns: 1fr; } }
+  .bigscore { font-size: 72px; font-weight: 900; color: var(--accent); line-height: 1; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+
+  /* contraseñas */
+  .pw { width: 100%; font-size: 30px; padding: 16px 18px; border-radius: 16px; border: 2px solid var(--line); background: #0b1226; color: #fff; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .pw:focus { outline: none; border-color: var(--accent); }
+  .warn { color: var(--muted); font-size: 15px; margin: 8px 2px 14px; }
+  .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .examples button { font-family: ui-monospace, Menlo, monospace; font-size: 15px; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: rgba(255, 255, 255, .05); color: var(--text); cursor: pointer; }
+  .examples button:hover { border-color: var(--accent); }
+  .verdict { font-size: 18px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .time { font-size: clamp(34px, 6vw, 56px); font-weight: 900; line-height: 1.1; margin: 4px 0 10px; }
+  .meter { height: 14px; background: rgba(255, 255, 255, .08); border-radius: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; transition: width .4s, background .4s; }
+  .term { margin-top: 16px; background: #02060f; border: 1.5px solid #123; border-radius: 14px; padding: 14px 16px; font-family: ui-monospace, "SF Mono", Menlo, monospace; color: #4ade80; font-size: 18px; min-height: 120px; word-break: break-all; }
+  .term .dim { color: #3b6b4e; font-size: 14px; display: block; margin-bottom: 4px; }
+  .term .big { font-size: 22px; color: #86efac; display: block; margin: 4px 0; }
+  .term .pbar { height: 8px; background: #0b2a1a; border-radius: 6px; overflow: hidden; margin-top: 10px; }
+  .term .pbar i { display: block; height: 100%; width: 0; background: #4ade80; }
+  .term.cracked { color: #fb7185; border-color: #7f1d1d; }
+  .term.cracked .big { color: #fda4af; }
+  .term.cracked .pbar i { background: #fb7185; }
+  .tips li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html">← Estaciones</a>
+  <span class="badge">Estación 3 · Ciberseguridad</span>
+  <img class="unab-logo" src="../assets/unab-ingenieria.png" alt="Universidad Andrés Bello · Facultad de Ingeniería">
+</div>
+
+<div class="wrap">
+  <h1>Piensa como hacker 🛡️</h1>
+  <p class="lead">Los atacantes casi nunca «rompen» el computador: <b>engañan a las personas</b>. Pon a prueba tu ojo y mira qué tan rápido cae una contraseña.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tabQuiz" role="tab" aria-selected="true">🎣 ¿Real o falso?</button>
+    <button class="tab" id="tabPw" role="tab" aria-selected="false">🔑 Hackea tu clave</button>
+  </div>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="card">
+    <div id="quizPlay">
+      <div class="meta"><span id="qNum">Mensaje 1 / 8</span><span id="qScore">Aciertos: 0</span></div>
+      <div class="progress"><i id="qBar"></i></div>
+      <div class="msg">
+        <div class="head"><span class="ch" id="qCh">SMS</span><span class="from" id="qFrom"></span></div>
+        <div class="body" id="qBody"></div>
+        <div class="link" id="qLink" hidden></div>
+      </div>
+      <div class="answers" id="qAns">
+        <button class="btn ans real" data-a="real">✅ Es real</button>
+        <button class="btn ans fake" data-a="fake">🚩 Es falso (phishing)</button>
+      </div>
+      <div class="fb" id="qFb" hidden></div>
+      <div class="row" id="qNextRow" hidden><button class="btn" id="qNext">Siguiente →</button><span class="chip">Enter o espacio</span></div>
+    </div>
+
+    <div id="quizEnd" hidden>
+      <div class="badge">Resultado</div>
+      <div class="bigscore" id="eScore">0/8</div>
+      <h2 id="eTitle" style="margin:6px 0 4px"></h2>
+      <p id="eTime" style="color:var(--muted)"></p>
+      <div class="cols">
+        <div class="learn">
+          <span class="tag">🎓 En la carrera</span>
+          Esto es <b>ciberseguridad</b>: proteger a las personas y a los sistemas. En la carrera tienes el ramo <b>Ciberseguridad</b>, junto con <b>Infraestructura TI</b>. Un área clave es el <b>hacking ético</b> (atacar sistemas con permiso para encontrar fallas antes que los malos). Hoy casi todo ataque parte con un mensaje como los que viste: <b>ingeniería social</b>.
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div id="eName"></div>
+          <div id="eBoard"></div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="qAgain">Jugar de nuevo</button>
+        <button class="btn ghost" id="toPw">🔑 Probar mi clave</button>
+        <a class="btn ghost" href="../index.html" style="text-decoration:none">Siguiente estación →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTRASEÑAS -->
+  <section id="pwSec" class="card" hidden>
+    <input id="pw" class="pw" type="text" placeholder="Escribe una clave de ejemplo…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="warn">🔒 <b>No escribas tu clave real.</b> Todo se calcula aquí, en este computador: no se envía ni se guarda nada.</p>
+    <div class="examples" id="examples"></div>
+
+    <div id="pwOut" hidden>
+      <div class="verdict" id="pwVerdict"></div>
+      <div class="time" id="pwTime"></div>
+      <div class="meter"><i id="pwMeter"></i></div>
+      <div id="pwWhy" style="color:var(--muted);margin-top:8px;font-size:17px"></div>
+      <div class="term" id="term"></div>
+    </div>
+
+    <div class="cols">
+      <div class="learn">
+        <span class="tag">⚡ ¿Cómo se «hackea» una clave?</span>
+        Un computador prueba combinaciones a toda velocidad (aquí simulamos <b>10.000 millones por segundo</b>). Cada carácter extra multiplica el trabajo: <b>el largo importa más que los símbolos raros</b>. Y las claves de las listas de «más usadas» caen al instante.
+      </div>
+      <div class="learn">
+        <span class="tag">✅ Buenas prácticas</span>
+        <ul class="tips" style="margin:0;padding-left:18px">
+          <li>Usa frases largas y raras, no palabras sueltas.</li>
+          <li>Una clave distinta para cada cuenta.</li>
+          <li>Activa la verificación en 2 pasos.</li>
+          <li>Un gestor de contraseñas lo hace por ti.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../shared/common.js"></script>
+<script src="../shared/handcursor.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+
+  /* ---------- pestañas ---------- */
+  function showTab(which) {
+    const q = which === 'quiz';
+    $('#quiz').hidden = !q; $('#pwSec').hidden = q;
+    $('#tabQuiz').setAttribute('aria-selected', q); $('#tabPw').setAttribute('aria-selected', !q);
+    if (!q) { $('#pw').focus(); } else stopTerm();
+  }
+  $('#tabQuiz').onclick = () => showTab('quiz');
+  $('#tabPw').onclick = () => showTab('pw');
+  $('#toPw').onclick = () => showTab('pw');
+
+  /* ---------- quiz ---------- */
+  const CARDS = [
+    { ch: 'SMS', from: 'Correos', text: 'Tu paquete #CL88231 no pudo ser entregado. Reprograma y paga la tasa de $990 aquí:', link: 'correos-chile-envios.top/pagar', real: false,
+      why: 'El sitio termina en «.top» y no es el oficial. Te apura con un pago y llega por SMS sin que hayas comprado nada.' },
+    { ch: 'Correo', from: 'Seguridad de tu banco <alerta@bancos-seguridad.net>', text: 'Detectamos un acceso sospechoso. Tu cuenta será BLOQUEADA en 2 horas. Verifica tu clave ahora:', link: 'https://banco-seguro.verifica-datos.net/login', real: false,
+      why: 'Mucha urgencia y un dominio que no es el de tu banco. Los bancos nunca te piden la clave por un enlace.' },
+    { ch: 'SMS', from: 'Instagram', text: 'Tu código de verificación de Instagram es 482 913. No lo compartas con nadie.', link: null, real: true,
+      why: 'Solo trae un código (el que pediste al iniciar sesión), sin enlaces ni peticiones. Ojo: si alguien te pide ese código, ahí sí es una estafa.' },
+    { ch: 'WhatsApp', from: 'Mamá (número nuevo)', text: 'Hola hijo, se me cayó el celular y este es mi número nuevo. Necesito que me transfieras $150.000 urgente, después te explico.', link: null, real: false,
+      why: 'Número desconocido + urgencia + pide plata: es la estafa del «familiar con número nuevo». Llama al número de siempre antes de transferir.' },
+    { ch: 'Correo', from: 'Premios <ganador@premios-hoy.xyz>', text: '¡FELICITACIONES! Eres el visitante 1.000.000 y ganaste un iPhone. Reclámalo en 10 minutos ingresando tu RUT y los datos de tu tarjeta:', link: 'http://reclama-ya.premios-hoy.xyz', real: false,
+      why: 'Nadie regala premios por «visitar» algo. Pide RUT y tarjeta, y te presiona con el tiempo para que no pienses.' },
+    { ch: 'Correo', from: 'Tienda online <pedidos@mitienda.cl>', text: 'Hola, tu pedido #4521 va en camino y llegará mañana. Puedes ver el estado ingresando a tu cuenta desde la app o el sitio oficial.', link: null, real: true,
+      why: 'No pide datos ni pagos, no mete apuro y te manda a entrar a tu cuenta por tu cuenta, no con un enlace.' },
+    { ch: 'Correo', from: 'Jefatura <jefatura@colegio.cl>', text: 'Estimados estudiantes: recordamos que la prueba de Matemáticas es este jueves a las 10:00 en la sala 3. Saludos cordiales.', link: null, real: true,
+      why: 'Información esperable de alguien que conoces, sin enlaces raros ni peticiones de datos o dinero.' },
+    { ch: 'Correo', from: 'Soporte Google <no-reply@accounts-google.cuenta-seguridad.com>', text: 'Tu contraseña vence hoy. Haz clic para conservar tu cuenta o será eliminada:', link: 'https://accounts-google.cuenta-seguridad.com/login', real: false,
+      why: 'El dominio real de Google termina en google.com; este termina en cuenta-seguridad.com. Amenaza con borrar tu cuenta para que te apures.' }
+  ];
+  let deck, qi, correct, t0, answered;
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function qStart() {
+    deck = shuffle(CARDS); qi = 0; correct = 0; t0 = Date.now();
+    $('#quizEnd').hidden = true; $('#quizPlay').hidden = false;
+    qShow();
+  }
+  function qShow() {
+    const c = deck[qi]; answered = false;
+    $('#qNum').textContent = 'Mensaje ' + (qi + 1) + ' / ' + deck.length;
+    $('#qScore').textContent = 'Aciertos: ' + correct;
+    $('#qBar').style.width = (qi / deck.length * 100) + '%';
+    $('#qCh').textContent = c.ch; $('#qFrom').textContent = c.from; $('#qBody').textContent = c.text;
+    const l = $('#qLink'); l.hidden = !c.link; l.textContent = c.link || '';
+    $('#qFb').hidden = true; $('#qNextRow').hidden = true; $('#qAns').hidden = false;
+  }
+  function qAnswer(isReal) {
+    if (answered) return; answered = true;
+    const c = deck[qi], ok = isReal === c.real;
+    if (ok) { correct++; ICI.beep(660, 0.1, 'triangle', 0.05); } else ICI.beep(180, 0.18, 'sawtooth', 0.04);
+    const fb = $('#qFb'); fb.hidden = false; fb.className = 'fb ' + (ok ? 'good' : 'bad');
+    fb.innerHTML = '<b class="t">' + (ok ? '✅ ¡Correcto!' : '❌ Ups') + ' — era ' + (c.real ? 'un mensaje REAL' : 'PHISHING') + '</b>' + ICI.esc(c.why);
+    $('#qScore').textContent = 'Aciertos: ' + correct;
+    $('#qAns').hidden = true; $('#qNextRow').hidden = false;
+    $('#qNext').textContent = qi === deck.length - 1 ? 'Ver resultado →' : 'Siguiente →';
+  }
+  function qNext() {
+    if (!answered) return;
+    if (qi < deck.length - 1) { qi++; qShow(); } else qFinish();
+  }
+  function qFinish() {
+    ICI.stamp('ciber');
+    const secs = Math.round((Date.now() - t0) / 1000), n = deck.length;
+    $('#quizPlay').hidden = true; $('#quizEnd').hidden = false;
+    $('#eScore').textContent = correct + '/' + n;
+    $('#eTitle').textContent = correct >= n - 1 ? '🥷 Hacker ético: nadie te engaña' : correct >= n - 3 ? '🕵️ Ojo atento, pero ten cuidado' : '😅 Podrías caer… ¡ahora ya sabes las pistas!';
+    $('#eTime').textContent = 'Tiempo: ' + secs + ' segundos';
+    const score = correct * 1000 - Math.min(999, secs), label = correct + '/' + n + ' · ' + secs + 's';
+    const nameEl = $('#eName'), boardEl = $('#eBoard');
+    ICI.renderBoard(boardEl, 'ciber', {});
+    nameEl.innerHTML = ''; nameEl.className = '';
+    if (ICI.qualifies('ciber', score)) {
+      ICI.nameEntry(nameEl, (name) => {
+        if (name == null) return;
+        const idx = ICI.addScore('ciber', { name, score, label });
+        ICI.renderBoard(boardEl, 'ciber', { highlight: idx });
+      });
+    }
+  }
+  document.querySelectorAll('#qAns .ans').forEach((b) => b.addEventListener('click', () => qAnswer(b.dataset.a === 'real')));
+  $('#qNext').onclick = qNext;
+  $('#qAgain').onclick = qStart;
+
+  /* ---------- contraseñas ---------- */
+  const COMMON = new Set(['123456', '1234567', '12345678', '123456789', '1234567890', '12345', '1234', '111111', '000000', '123123', '654321', 'qwerty', 'qwerty123', 'qwertyuiop', 'abc123', 'password', 'password1', 'contraseña', 'contrasena', 'admin', 'iloveyou', 'te amo', 'teamo', '1q2w3e4r', 'asdfgh', 'asdf1234', 'letmein', 'dragon', 'monkey', 'chile', 'chile123', 'colocolo', 'holahola', 'hola123', 'abcdef', 'minecraft', 'fortnite', 'princesa', 'estrella', 'bienvenido', 'universidad']);
+  const WORDS = new Set(['diego', 'juan', 'pedro', 'maria', 'camila', 'sofia', 'matias', 'benjamin', 'vicente', 'martina', 'valentina', 'javiera', 'felipe', 'nicolas', 'josefa', 'agustin', 'catalina', 'francisca', 'fernanda', 'pokemon', 'amor', 'familia', 'perro', 'gato', 'futbol', 'messi', 'santiago', 'valparaiso', 'barcelona', 'madrid', 'goku', 'naruto', 'unab', 'password', 'contraseña', 'hola', 'chile', 'colocolo', 'sofi', 'vale']);
+  const LEET = (s) => s.toLowerCase().replace(/[@4]/g, 'a').replace(/3/g, 'e').replace(/[1!|]/g, 'i').replace(/0/g, 'o').replace(/[$5]/g, 's').replace(/7/g, 't');
+
+  // devuelve { l10: log10(segundos), why }
+  function analyze(p) {
+    const lower = p.toLowerCase();
+    if (COMMON.has(lower) || COMMON.has(LEET(lower)) || /^(.)\1+$/.test(p)) return { l10: -4, why: 'Está en las listas de claves más usadas: los atacantes la prueban primero.' };
+    const base = lower.replace(/[^a-záéíóúñ]+$/i, '').replace(/^[^a-záéíóúñ]+/i, '');
+    if (base.length >= 3 && (WORDS.has(base) || WORDS.has(LEET(base)))) return { l10: -1, why: 'Es una palabra o nombre común con números al final: los diccionarios con variaciones la rompen rápido.' };
+    let pool = 0;
+    if (/[a-z]/.test(p)) pool += 26; if (/[A-Z]/.test(p)) pool += 26; if (/[0-9]/.test(p)) pool += 10; if (/[^A-Za-z0-9]/.test(p)) pool += 33;
+    let l10 = p.length * Math.log10(pool) - Math.log10(2) - 10;
+    // frase de palabras: el atacante prueba palabras de diccionario (~20.000), no letras sueltas
+    const segs = p.split(/[\s\-_.]+/).filter(Boolean), words = segs.filter((s) => /^[a-záéíóúñü]{3,}$/i.test(s.replace(/[0-9]+$/, '')));
+    if (words.length >= 3 && words.length >= segs.length - 1) {
+      const lw = words.length * Math.log10(20000) + (segs.length > words.length ? 3 : 0) - Math.log10(2) - 10;
+      if (lw < l10) l10 = lw;
+      return { l10, why: 'Frase de varias palabras: es fuerte solo si las palabras son al azar y poco comunes (cuantas más palabras, mejor).' };
+    }
+    const why = p.length < 8 ? 'Es muy corta: cada carácter extra multiplica el trabajo del atacante.'
+      : p.length < 12 ? 'Un poco más de largo la haría mucho más fuerte.'
+      : 'Largo + variedad de caracteres = mucho trabajo para el atacante.';
+    return { l10, why };
+  }
+  function fmt(l10) {
+    if (l10 > 17.6) return 'más que la edad del universo 🌌';
+    if (l10 < -3) return 'al instante';
+    const s = Math.pow(10, l10);
+    if (s < 1) return 'menos de 1 segundo';
+    if (s < 60) return Math.round(s) + (Math.round(s) === 1 ? ' segundo' : ' segundos');
+    if (s < 3600) return Math.round(s / 60) + (Math.round(s / 60) === 1 ? ' minuto' : ' minutos');
+    if (s < 86400) return Math.round(s / 3600) + (Math.round(s / 3600) === 1 ? ' hora' : ' horas');
+    if (s < 86400 * 30) return Math.round(s / 86400) + (Math.round(s / 86400) === 1 ? ' día' : ' días');
+    if (s < 86400 * 365) return Math.round(s / 86400 / 30) + (Math.round(s / 86400 / 30) === 1 ? ' mes' : ' meses');
+    const y = s / 31557600;
+    if (y < 1000) return Math.round(y) + (Math.round(y) === 1 ? ' año' : ' años');
+    if (y < 1e6) return Math.round(y / 1000) + ' mil años';
+    if (y < 1e9) return Math.round(y / 1e6) + ' millones de años';
+    return Math.round(y / 1e9) + ' mil millones de años';
+  }
+
+  let termTimer = null;
+  function stopTerm() { if (termTimer) { clearInterval(termTimer); termTimer = null; } }
+  const CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*?';
+  function runTerm(p, l10) {
+    stopTerm();
+    const term = $('#term'), secs = Math.pow(10, Math.min(l10, 9)), start = performance.now();
+    const rate = 1e10;
+    term.className = 'term';
+    term.innerHTML = '<span class="dim">hacker@simulacion:~$ probando 10.000.000.000 claves por segundo…</span><span class="big" id="tg"></span><span class="dim" id="tc"></span><div class="pbar"><i id="tp"></i></div>';
+    const tg = $('#tg'), tc = $('#tc'), tp = $('#tp');
+    termTimer = setInterval(() => {
+      const el = (performance.now() - start) / 1000;
+      if (l10 < 0.8 && el >= Math.max(0.6, secs)) {      // se rompe durante la animación
+        stopTerm();
+        term.className = 'term cracked';
+        tg.textContent = p; tp.style.width = '100%';
+        tc.textContent = '🔓 CLAVE ROTA en ' + fmt(l10);
+        return;
+      }
+      let s = ''; const n = Math.min(p.length, 48);
+      for (let i = 0; i < n; i++) s += CH[Math.floor(Math.random() * CH.length)];
+      tg.textContent = s;
+      const attempts = el * rate;
+      tc.textContent = 'intentos simulados: ' + (attempts < 1e9 ? Math.round(attempts).toLocaleString('es-CL') : (attempts / 1e9).toFixed(1) + ' mil millones') + (l10 >= 0.8 ? ' … y seguiría ' + fmt(l10) : '');
+      tp.style.width = (l10 < 0.8 ? Math.min(99, el / Math.max(0.6, secs) * 100) : Math.min(2, el * 0.3)) + '%';
+    }, 60);
+  }
+
+  function onPw() {
+    const p = $('#pw').value;
+    $('#pwOut').hidden = !p;
+    if (!p) { stopTerm(); return; }
+    const a = analyze(p), l10 = a.l10;
+    const v = $('#pwVerdict');
+    let col, txt;
+    if (l10 < 0) { col = '#fb7185'; txt = '🔴 Muy débil'; }
+    else if (l10 < 6.4) { col = '#fb923c'; txt = '🟠 Débil'; }
+    else if (l10 < 9.5) { col = '#fbbf24'; txt = '🟡 Aceptable'; }
+    else { col = '#34d399'; txt = '🟢 Fuerte'; }
+    v.textContent = txt; v.style.color = col;
+    $('#pwTime').textContent = 'Se rompe en: ' + fmt(l10); $('#pwTime').style.color = col;
+    const m = $('#pwMeter'); m.style.width = Math.max(4, Math.min(100, (l10 + 3) / 21 * 100)) + '%'; m.style.background = col;
+    $('#pwWhy').textContent = a.why;
+    runTerm(p, l10);
+  }
+  $('#pw').addEventListener('input', onPw);
+
+  const EX = ['123456', 'diego2008', 'Contraseña1!', 'Tr0ub4dor&3', 'luna-tren-queso-bicicleta-roca'];
+  EX.forEach((e) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = e;
+    b.onclick = () => { $('#pw').value = e; onPw(); };
+    $('#examples').appendChild(b);
+  });
+  const lab = document.createElement('span'); lab.className = 'chip'; lab.textContent = 'Prueba con:'; $('#examples').prepend(lab);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if ($('#quiz').hidden || $('#quizPlay').hidden) return;
+    if (!answered) {
+      if (e.key === 'ArrowLeft' || e.key === '1') qAnswer(true);
+      else if (e.key === 'ArrowRight' || e.key === '2') qAnswer(false);
+    } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); qNext(); }
+  });
+
+  qStart();
+})();
+</script>
+</body>
+</html>

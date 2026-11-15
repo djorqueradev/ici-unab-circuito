@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machine Learning · La IA que te lee la mente</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  body { --accent: var(--violet); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px 36px; }
+  h1 { font-size: clamp(30px, 4vw, 46px); }
+  .lead { color: #dbe4ff; font-size: 20px; line-height: 1.45; margin: 8px 0 20px; max-width: 820px; }
+  .main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
+
+  .meta { display: flex; justify-content: space-between; color: var(--muted); font-weight: 700; font-size: 18px; margin-bottom: 8px; }
+  .versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; text-align: center; padding: 10px 0 18px; }
+  .who { color: var(--muted); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 15px; }
+  .hand { font-size: clamp(72px, 10vw, 120px); line-height: 1.1; }
+  .hand.shake { animation: shake .24s ease-in-out 3; }
+  @keyframes shake { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-18px) rotate(-8deg); } }
+  #verdict { font-size: 24px; font-weight: 900; min-width: 170px; }
+  #verdict.win { color: var(--green); } #verdict.lose { color: var(--red); } #verdict.tie { color: var(--amber); }
+
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .choice {
+    appearance: none; cursor: pointer; font-family: inherit; color: var(--text);
+    background: rgba(255, 255, 255, .06); border: 2px solid var(--line); border-radius: 18px;
+    padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: transform .1s, border-color .15s, background .15s;
+  }
+  .choice:hover:not(:disabled) { border-color: var(--accent); background: rgba(167, 139, 250, .14); transform: translateY(-2px); }
+  .choice:active:not(:disabled) { transform: scale(.96); }
+  .choice:disabled { opacity: .5; cursor: default; }
+  .choice .em { font-size: 52px; line-height: 1; }
+  .choice .nm { font-weight: 800; font-size: 18px; }
+  .choice kbd { font-size: 13px; }
+  .hint { color: var(--muted); font-size: 15px; margin-top: 12px; text-align: center; }
+
+  .brain h2 { font-size: 24px; margin-bottom: 4px; }
+  .brain .sm { color: var(--muted); font-size: 16px; margin-bottom: 12px; line-height: 1.4; }
+  .bar { display: grid; grid-template-columns: 110px 1fr 54px; gap: 10px; align-items: center; margin: 8px 0; font-weight: 700; font-size: 18px; }
+  .bar .track { height: 20px; border-radius: 10px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+  .bar .fill { height: 100%; width: 33%; background: var(--accent); border-radius: 10px; transition: width .5s ease, background .3s; }
+  .bar.top .fill { background: var(--amber); }
+  .bar .pc { text-align: right; color: var(--muted); }
+  #seen { color: var(--muted); font-size: 16px; margin: 10px 0 2px; }
+  #insight { min-height: 44px; font-size: 16px; color: #dbe4ff; line-height: 1.4; margin-bottom: 12px; }
+  .brain h3 { font-size: 15px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin: 6px 0 8px; }
+  #chart { width: 100%; height: 170px; display: block; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(5, 8, 20, .88); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 10; }
+  .panel { width: min(760px, 100%); max-height: 94vh; overflow: auto; background: #0e1530; border: 1.5px solid var(--line); border-radius: 24px; padding: 28px 30px; display: flex; flex-direction: column; gap: 16px; }
+  .panel h2 { font-size: 34px; }
+  .nums { display: flex; gap: 12px; flex-wrap: wrap; }
+  .nums .n { flex: 1; min-width: 120px; background: rgba(255, 255, 255, .06); border-radius: 14px; padding: 12px 14px; }
+  .nums .n b { display: block; font-size: 30px; color: var(--accent); }
+  .nums .n span { color: var(--muted); font-size: 14px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html">← Estaciones</a>
+  <span class="badge">Estación 2 · Machine Learning</span>
+  <img class="unab-logo" src="../assets/unab-ingenieria.png" alt="Universidad Andrés Bello · Facultad de Ingeniería">
+</div>
+
+<div class="wrap">
+  <h1>La IA que te lee la mente 🧠</h1>
+  <p class="lead">Juega 15 rondas de piedra, papel o tijera. A esta IA <b>nadie le programó cómo ganarte</b>: aprende de tus jugadas. Mira a la derecha cómo cambia su cerebro. ¿Puedes engañarla?</p>
+
+  <div class="main">
+    <section class="card">
+      <div class="meta"><span id="roundLbl">Ronda 1 / 15</span><span id="tally">Tú 0 · IA 0 · Empates 0</span></div>
+      <div class="versus">
+        <div><div class="who">Tú</div><div class="hand" id="handYou">❔</div></div>
+        <div id="verdict">¡Elige tu jugada!</div>
+        <div><div class="who">IA 🤖</div><div class="hand" id="handAI">❔</div></div>
+      </div>
+      <div class="choices">
+        <button class="choice" data-m="0"><span class="em">✊</span><span class="nm">Piedra</span><kbd>1</kbd></button>
+        <button class="choice" data-m="1"><span class="em">✋</span><span class="nm">Papel</span><kbd>2</kbd></button>
+        <button class="choice" data-m="2"><span class="em">✌️</span><span class="nm">Tijera</span><kbd>3</kbd></button>
+      </div>
+      <p class="hint">También puedes usar las teclas <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
+      <p class="hint" id="gestBox" hidden style="color:#dbe4ff;font-size:17px">🖐 <b>Con la cámara:</b> <span id="gestTxt">muestra tu mano</span></p>
+    </section>
+
+    <section class="card brain">
+      <h2>🧠 Cerebro de la IA</h2>
+      <p class="sm">Esto es lo que la IA cree que jugarás en la <b>próxima</b> ronda, según los datos que lleva:</p>
+      <div class="bar" data-i="0"><span>✊ Piedra</span><div class="track"><div class="fill"></div></div><span class="pc">33%</span></div>
+      <div class="bar" data-i="1"><span>✋ Papel</span><div class="track"><div class="fill"></div></div><span class="pc">33%</span></div>
+      <div class="bar" data-i="2"><span>✌️ Tijera</span><div class="track"><div class="fill"></div></div><span class="pc">33%</span></div>
+      <div id="seen">Jugadas observadas: 0</div>
+      <div id="insight">Todavía no sabe nada de ti: adivina al azar (33%).</div>
+      <h3>Aciertos de la IA adivinando tu jugada</h3>
+      <canvas id="chart"></canvas>
+    </section>
+  </div>
+</div>
+
+<div id="result" class="overlay" hidden>
+  <div class="panel">
+    <div class="badge">Fin de la partida</div>
+    <h2 id="r-title">…</h2>
+    <div class="nums">
+      <div class="n"><b id="r-w">0</b><span>Ganaste</span></div>
+      <div class="n"><b id="r-l">0</b><span>Perdiste</span></div>
+      <div class="n"><b id="r-t">0</b><span>Empates</span></div>
+      <div class="n"><b id="r-acc">0%</b><span>Aciertos de la IA al final</span></div>
+    </div>
+    <div class="learn" id="r-msg"></div>
+    <div class="cols">
+      <div class="learn">
+        <span class="tag">🧠 ¿Qué es el Machine Learning?</span>
+        Tu jugada es un <b>dato</b>. Con cada ronda, la IA actualiza una tabla de probabilidades del tipo «después de jugar piedra y ganar, esta persona suele…». Nadie le escribió esa regla: la <b>descubrió sola</b> a partir de los datos. Más datos, mejores predicciones.
+        <br><br>
+        <span class="tag">🎓 En la carrera</span>
+        Lo ves en ramos como <b>Aprendizaje de Máquina</b>, <b>Fundamentos de Inteligencia Artificial</b>, <b>Minería de Datos</b> y <b>Ciencia de Datos</b>. Es la base de las recomendaciones de Netflix, los filtros de spam y la detección de fraudes en bancos.
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div id="r-name"></div>
+        <div id="r-board"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button id="again" class="btn">Jugar de nuevo</button>
+      <a class="btn ghost" href="../index.html" style="text-decoration:none">Siguiente estación →</a>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/common.js"></script>
+<script src="../shared/handcursor.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const MOVES = [{ n: 'Piedra', e: '✊' }, { n: 'Papel', e: '✋' }, { n: 'Tijera', e: '✌️' }];
+  const ROUNDS = 15;
+
+  // Modelo: cuenta qué jugó la persona según su contexto reciente
+  // (frecuencia general, última jugada, últimas dos jugadas, última jugada + resultado)
+  class Brain {
+    constructor() { this.f = [0, 0, 0]; this.t = [new Map(), new Map(), new Map()]; this.h = []; this.o = []; }
+    keys() {
+      const h = this.h, o = this.o, n = h.length;
+      return [n >= 1 ? 'a' + h[n - 1] : null, n >= 2 ? 'b' + h[n - 2] + h[n - 1] : null, n >= 1 ? 'c' + h[n - 1] + o[n - 1] : null];
+    }
+    probs() {
+      const s = this.f.slice(), W = [2, 3, 3], ks = this.keys();
+      ks.forEach((k, j) => { const c = k && this.t[j].get(k); if (c) c.forEach((v, i) => { s[i] += W[j] * v; }); });
+      const tot = s[0] + s[1] + s[2];
+      return s.map((v) => (v + 0.6) / (tot + 1.8));
+    }
+    predict() {
+      const p = this.probs(), m = Math.max(...p);
+      const best = p.map((v, i) => (v >= m - 1e-9 ? i : -1)).filter((i) => i >= 0);
+      return { p, guess: best[Math.floor(Math.random() * best.length)] };
+    }
+    learn(u, outcome) {
+      this.keys().forEach((k, j) => { if (k === null) return; if (!this.t[j].has(k)) this.t[j].set(k, [0, 0, 0]); this.t[j].get(k)[u]++; });
+      this.f[u]++; this.h.push(u); this.o.push(outcome);
+    }
+  }
+
+  let brain, pred, round, hits, wins, losses, ties, locked, rolling;
+
+  function reset() {
+    brain = new Brain(); round = 1; hits = []; wins = losses = ties = 0; locked = false; rolling = [];
+    $('#result').hidden = true;
+    $('#handYou').textContent = '❔'; $('#handAI').textContent = '❔';
+    setVerdict('¡Elige tu jugada!', '');
+    $('#insight').textContent = 'Todavía no sabe nada de ti: adivina al azar (33%).';
+    newRound(); drawChart();
+    if (window.HandUI) window.HandUI.pointer(!window.HandUI.active());   // jugando con gestos: sin cursor
+  }
+  function setVerdict(t, cls) { const v = $('#verdict'); v.textContent = t; v.className = cls; }
+  function enable(on) { document.querySelectorAll('.choice').forEach((b) => { b.disabled = !on; }); }
+
+  function newRound() {
+    pred = brain.predict();
+    $('#roundLbl').textContent = 'Ronda ' + round + ' / ' + ROUNDS;
+    $('#tally').textContent = 'Tú ' + wins + ' · IA ' + losses + ' · Empates ' + ties;
+    const top = pred.p.indexOf(Math.max(...pred.p));
+    document.querySelectorAll('.bar').forEach((b) => {
+      const i = +b.dataset.i, pc = Math.round(pred.p[i] * 100);
+      b.querySelector('.fill').style.width = pc + '%';
+      b.querySelector('.pc').textContent = pc + '%';
+      b.classList.toggle('top', brain.h.length > 0 && i === top && pred.p[top] > 0.38);
+    });
+    $('#seen').textContent = 'Jugadas observadas: ' + brain.h.length;
+    if (brain.h.length >= 3) {
+      const mx = pred.p[top];
+      $('#insight').innerHTML = mx > 0.5
+        ? '🔎 <b>Detectó un patrón:</b> cree que jugarás ' + MOVES[top].e + ' ' + MOVES[top].n + ' (' + Math.round(mx * 100) + '%).'
+        : 'Aún no ve un patrón claro en tus jugadas… ¡sigue así!';
+    }
+    enable(true); locked = false;
+  }
+
+  function play(u) {
+    if (locked || round > ROUNDS) return;
+    locked = true; enable(false);
+    const a = (pred.guess + 1) % 3;           // la IA juega lo que le gana a su predicción
+    const hy = $('#handYou'), ha = $('#handAI');
+    hy.textContent = ha.textContent = '✊';
+    setVerdict('Piedra… papel… ¡tijera!', '');
+    hy.classList.add('shake'); ha.classList.add('shake');
+    ICI.beep(300, 0.07, 'triangle', 0.04);
+    setTimeout(() => {
+      hy.classList.remove('shake'); ha.classList.remove('shake');
+      hy.textContent = MOVES[u].e; ha.textContent = MOVES[a].e;
+      const outcome = u === a ? 0 : ((u - a + 3) % 3 === 1 ? 1 : 2);   // 0 empate, 1 ganas tú, 2 gana la IA
+      if (outcome === 1) { wins++; setVerdict('¡Ganaste!', 'win'); ICI.beep(660, 0.12, 'triangle', 0.05); }
+      else if (outcome === 2) { losses++; setVerdict('Gana la IA 🤖', 'lose'); ICI.beep(200, 0.15, 'sawtooth', 0.04); }
+      else { ties++; setVerdict('Empate', 'tie'); ICI.beep(440, 0.08, 'sine', 0.04); }
+      hits.push(pred.guess === u ? 1 : 0);
+      brain.learn(u, outcome);
+      const w = hits.slice(-5); rolling.push(w.reduce((x, y) => x + y, 0) / w.length);
+      round++;
+      $('#tally').textContent = 'Tú ' + wins + ' · IA ' + losses + ' · Empates ' + ties;
+      drawChart();
+      if (round > ROUNDS) setTimeout(finish, 1100);
+      else setTimeout(newRound, 1000);
+    }, 760);
+  }
+
+  function mean(a) { return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; }
+  function finish() {
+    ICI.stamp('ia');
+    const early = mean(hits.slice(0, 5)), late = mean(hits.slice(-5));
+    $('#r-title').textContent = wins > losses ? '🏆 ¡Le ganaste a la IA!' : losses > wins ? '🤖 La IA te ganó' : '🤝 Empate técnico';
+    $('#r-w').textContent = wins; $('#r-l').textContent = losses; $('#r-t').textContent = ties;
+    $('#r-acc').textContent = Math.round(late * 100) + '%';
+    const e = Math.round(early * 100), l = Math.round(late * 100);
+    let msg;
+    if (late - early >= 0.15) msg = '<b>¡Aprendió tus patrones!</b> En las primeras 5 rondas acertó tu jugada el ' + e + '% de las veces; en las últimas 5, el ' + l + '%. Eso es aprender: mejorar con la experiencia.';
+    else if (late >= 0.5) msg = '<b>Te tenía leído casi desde el inicio.</b> Acertó el ' + l + '% al final: tus jugadas tienen hábitos muy marcados y los datos los delatan.';
+    else msg = '<b>Fuiste muy difícil de predecir</b> (acertó solo el ' + l + '% al final, el azar puro es 33%). Sin patrones en los datos no hay nada que aprender… ¡la IA necesita datos con regularidades!';
+    $('#r-msg').innerHTML = '<span class="tag">📈 Lo que pasó en esta partida</span>' + msg;
+    const score = wins - losses, label = wins + 'G · ' + losses + 'P · ' + ties + 'E';
+    const nameEl = $('#r-name'), boardEl = $('#r-board');
+    ICI.renderBoard(boardEl, 'ia', {});
+    nameEl.innerHTML = ''; nameEl.className = '';
+    if (ICI.qualifies('ia', score)) {
+      ICI.nameEntry(nameEl, (name) => {
+        if (name == null) return;
+        const idx = ICI.addScore('ia', { name, score, label });
+        ICI.renderBoard(boardEl, 'ia', { highlight: idx });
+      });
+    }
+    $('#result').hidden = false;
+    if (window.HandUI) window.HandUI.pointer(true);                       // en el resultado vuelve el cursor
+  }
+
+  function drawChart() {
+    const cv = $('#chart'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = cv.clientWidth || 400, h = cv.clientHeight || 170;
+    cv.width = w * dpr; cv.height = h * dpr;
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    const L = 36, R = 10, T = 10, B = 24, pw = w - L - R, ph = h - T - B;
+    const X = (i) => L + (ROUNDS === 1 ? 0 : (i / (ROUNDS - 1)) * pw), Y = (v) => T + (1 - v) * ph;
+    c.font = '12px -apple-system,Helvetica,Arial,sans-serif'; c.fillStyle = '#9fb0d9'; c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 1;
+    [0, 0.5, 1].forEach((v) => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(w - R, Y(v)); c.stroke(); c.textAlign = 'right'; c.fillText(Math.round(v * 100) + '%', L - 6, Y(v) + 4); });
+    c.textAlign = 'center';
+    [1, 5, 10, 15].forEach((r) => c.fillText(r, X(r - 1), h - 6));
+    c.setLineDash([5, 5]); c.strokeStyle = 'rgba(251,191,36,.8)';
+    c.beginPath(); c.moveTo(L, Y(1 / 3)); c.lineTo(w - R, Y(1 / 3)); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#fbbf24'; c.textAlign = 'right'; c.fillText('azar 33%', w - R, Y(1 / 3) - 5);
+    if (!rolling.length) return;
+    c.strokeStyle = '#a78bfa'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath();
+    rolling.forEach((v, i) => { i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)); }); c.stroke();
+    c.fillStyle = '#fff';
+    rolling.forEach((v, i) => { c.beginPath(); c.arc(X(i), Y(v), 4, 0, 7); c.fill(); });
+  }
+
+  document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => play(+b.dataset.m)));
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    const map = { '1': 0, '2': 1, '3': 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
+    if ($('#result').hidden && e.key in map) { e.preventDefault(); play(map[e.key]); }
+    else if (!$('#result').hidden && e.key === 'Enter') reset();
+  });
+  window.addEventListener('resize', drawChart);
+  $('#again').onclick = reset;
+
+  // Control con la mano: se juega mostrando ✊ ✋ o ✌️ a la cámara (hay que mantenerlo ~1 s)
+  const HU = window.HandUI;
+  const G = { rock: [0, '✊ Piedra'], paper: [1, '✋ Papel'], scissors: [2, '✌️ Tijera'] };
+  let gHold = null, gSince = 0, gBlocked = null;
+  if (HU) {
+    HU.whenActive(() => { $('#gestBox').hidden = false; HU.pointer(!$('#result').hidden); });
+    HU.on((lm, now) => {
+      if (!$('#result').hidden) return;
+      const g = lm ? HU.gesture(lm) : null, txt = $('#gestTxt');
+      if (g !== gHold) { gHold = g; gSince = now; }
+      if (gBlocked && g !== gBlocked) gBlocked = null;
+      if (!g) { txt.textContent = lm ? 'haz ✊ ✋ o ✌️ y mantenlo 1 segundo' : 'muestra tu mano a la cámara'; return; }
+      if (g === gBlocked || locked) { txt.textContent = 'tu mano: ' + G[g][1]; return; }
+      const done = now - gSince >= 900;
+      txt.textContent = 'tu mano: ' + G[g][1] + (done ? '' : ' · mantén…');
+      if (done) { gBlocked = g; play(G[g][0]); }
+    });
+  }
+  reset();
+})();
+</script>
+</body>
+</html>

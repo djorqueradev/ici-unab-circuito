@@ -1,0 +1,177 @@
+:root {
+  --bg: #0a0f1f;
+  --card: #17213f;
+  --line: #2a3763;
+  --text: #eef2ff;
+  --muted: #9fb0d9;
+  --cyan: #22d3ee;
+  --violet: #a78bfa;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --red: #fb7185;
+  --accent: var(--cyan);
+  --radius: 20px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 700px at 15% -10%, #1b2a5a 0%, transparent 60%),
+    radial-gradient(900px 600px at 100% 110%, #2b1a55 0%, transparent 55%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { margin: 0; line-height: 1.15; }
+p { margin: 0; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+}
+.back {
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 16px;
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+  transition: color .15s, border-color .15s;
+}
+.back:hover { color: #fff; border-color: var(--accent); }
+.badge {
+  font-size: 13px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.btn {
+  appearance: none;
+  border: 0;
+  border-radius: 14px;
+  padding: 15px 28px;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 20px;
+  cursor: pointer;
+  color: #06101f;
+  background: var(--accent);
+  transition: transform .12s, filter .12s;
+}
+.btn:hover { filter: brightness(1.1); }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: default; filter: none; transform: none; }
+.btn.ghost {
+  background: transparent;
+  color: var(--text);
+  border: 1.5px solid var(--line);
+}
+.btn.ghost:hover { border-color: var(--accent); }
+.btn.small { padding: 10px 18px; font-size: 16px; border-radius: 12px; }
+
+.card {
+  background: rgba(23, 33, 63, .88);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+
+.chip {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, .08);
+  color: var(--muted);
+}
+.chip.ok { background: rgba(52, 211, 153, .18); color: var(--green); }
+.chip.warn { background: rgba(251, 191, 36, .18); color: var(--amber); }
+
+.learn {
+  border-left: 5px solid var(--accent);
+  background: rgba(255, 255, 255, .06);
+  border-radius: 12px;
+  padding: 14px 18px;
+  line-height: 1.55;
+  font-size: 17px;
+  color: #dbe4ff;
+}
+.learn b { color: var(--accent); }
+.learn .tag {
+  display: block;
+  font-size: 12px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.board h3 { font-size: 16px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
+.board ol { list-style: none; margin: 0; padding: 0; counter-reset: r; }
+.board li {
+  counter-increment: r;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 18px;
+}
+.board li::before { content: counter(r); width: 22px; color: var(--muted); font-weight: 800; }
+.board li .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board li .s { font-weight: 800; color: var(--accent); }
+.board li.me { background: rgba(255, 255, 255, .12); }
+.board .empty { color: var(--muted); font-size: 16px; padding: 4px 12px; }
+
+.nameentry { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.nameentry label { width: 100%; color: var(--muted); font-size: 16px; }
+.nameentry input {
+  flex: 1;
+  min-width: 160px;
+  font-size: 20px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: rgba(0, 0, 0, .3);
+  color: var(--text);
+  font-family: inherit;
+}
+.nameentry input:focus { outline: none; border-color: var(--accent); }
+
+kbd {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .08);
+  font-family: inherit;
+  font-size: .9em;
+  font-weight: 700;
+}
+
+/* Logo UNAB (texto azul oscuro): va sobre una pastilla blanca para leerse en el fondo oscuro */
+.unab-logo {
+  display: block;
+  height: 44px;
+  width: auto;
+  margin-left: auto;
+  padding: 5px 12px;
+  background: #fff;
+  border-radius: 12px;
+}
+.unab-logo.hero { height: 66px; margin: 0 auto 16px; padding: 7px 16px; border-radius: 16px; }
+.unab-logo.unab-corner { position: fixed; left: 18px; bottom: 18px; margin: 0; z-index: 3; height: 46px; }
+
+[hidden] { display: none !important; }

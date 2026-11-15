@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algoritmos · Tú vs el algoritmo</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  body { --accent: var(--amber); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px 30px; }
+  h1 { font-size: clamp(28px, 3.6vw, 42px); }
+  .lead { color: #dbe4ff; font-size: 19px; line-height: 1.4; margin: 6px 0 14px; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+  @media (max-width: 980px) { .main { grid-template-columns: 1fr; } }
+  #boardWrap { background: rgba(0, 0, 0, .25); border: 1.5px solid var(--line); border-radius: 18px; padding: 10px; display: flex; justify-content: center; }
+  #maze { display: block; border-radius: 10px; }
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .timer { display: flex; justify-content: space-between; align-items: baseline; }
+  .timer .big { font-size: 46px; font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .timer .sm { color: var(--muted); font-size: 16px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btns .wide { grid-column: 1 / -1; }
+  .btn.bfs { background: #38bdf8; } .btn.astar { background: #fb923c; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 56px); gap: 6px; justify-content: center; }
+  .dpad button { font-size: 24px; border-radius: 12px; border: 1.5px solid var(--line); background: rgba(255, 255, 255, .06); color: var(--text); cursor: pointer; }
+  .dpad button:active { background: rgba(251, 191, 36, .25); }
+  .dpad .u { grid-column: 2; grid-row: 1; } .dpad .l { grid-column: 1; grid-row: 2; } .dpad .d { grid-column: 2; grid-row: 2; } .dpad .r { grid-column: 3; grid-row: 2; }
+  .res { display: flex; flex-direction: column; gap: 8px; font-size: 17px; }
+  .res .r { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+  .res .r b { color: #fff; } .res .r span { color: var(--muted); text-align: right; }
+  .res .r.me { border-left: 4px solid #fff; } .res .r.bfs { border-left: 4px solid #38bdf8; } .res .r.astar { border-left: 4px solid #fb923c; }
+  #cmp { color: #dbe4ff; font-size: 16px; line-height: 1.45; }
+  .hint { color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html">← Estaciones</a>
+  <span class="badge">Estación 4 · Algoritmos</span>
+  <img class="unab-logo" src="../assets/unab-ingenieria.png" alt="Universidad Andrés Bello · Facultad de Ingeniería">
+</div>
+
+<div class="wrap">
+  <h1>Tú vs el algoritmo 🧩</h1>
+  <p class="lead">Llega a la bandera 🏁 con las flechas del teclado (o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>). Después mira cómo lo resuelve un algoritmo… en milésimas de segundo.</p>
+  <p class="lead" id="hand" hidden style="margin-top:-6px">☝️ <b>Con la cámara:</b> apunta con el dedo índice hacia donde quieres ir (los demás dedos cerrados).</p>
+
+  <div class="main">
+    <div id="boardWrap"><canvas id="maze"></canvas></div>
+
+    <div class="side">
+      <div class="card">
+        <div class="timer"><span class="sm" id="state">¡Mueve para empezar!</span><span class="big" id="clock">0.0 s</span></div>
+        <div class="dpad" style="margin-top:12px">
+          <button class="u" data-d="u" aria-label="arriba">↑</button><button class="l" data-d="l" aria-label="izquierda">←</button>
+          <button class="d" data-d="d" aria-label="abajo">↓</button><button class="r" data-d="r" aria-label="derecha">→</button>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button class="btn small bfs" id="bBfs">▶ Ver BFS</button>
+        <button class="btn small astar" id="bAstar">▶ Ver A*</button>
+        <button class="btn small ghost wide" id="bNew">🔀 Nuevo laberinto</button>
+      </div>
+
+      <div class="card">
+        <div class="res" id="res"></div>
+        <p id="cmp" style="margin-top:10px"></p>
+      </div>
+
+      <div id="nameBox"></div>
+      <div id="boardBox" class="card" hidden></div>
+
+      <div class="learn">
+        <span class="tag">🧠 ¿Qué es un algoritmo?</span>
+        Una <b>receta con pasos exactos</b>. <b>BFS</b> explora en ondas, como una gota en el agua, hasta encontrar la salida. <b>A*</b> usa una «brújula» (heurística) para ir primero hacia la meta: mismo resultado, menos trabajo.
+        <br><br><span class="tag">🎓 En la carrera</span>
+        Así funcionan Google Maps, Uber y los enemigos de los videojuegos. Lo ves en <b>Algoritmos y Estructuras de Datos</b>, y después en <b>Análisis y Diseño de Algoritmos</b> y <b>Optimización</b>.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/common.js"></script>
+<script src="../shared/handcursor.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const COLS = 27, ROWS = 17;                 // impares: paredes y pasillos en la misma grilla
+  const cv = $('#maze'), ctx = cv.getContext('2d');
+  const GOAL = { x: COLS - 2, y: ROWS - 2 }, START = { x: 1, y: 1 };
+  const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
+  let grid, player, steps, t0, tEnd, mode, viz, results, cell = 20, dirty = true, lastClock = '';
+  const clockEl = $('#clock');
+  const setClock = (t) => { if (t !== lastClock) { lastClock = t; clockEl.textContent = t; } };
+  // mode: 'ready' (esperando 1er movimiento) | 'play' | 'solved' | 'viz' | 'gaveup'
+
+  function gen() {
+    grid = Array.from({ length: ROWS }, () => Array(COLS).fill(1));
+    const st = [[1, 1]]; grid[1][1] = 0;
+    while (st.length) {
+      const [x, y] = st[st.length - 1];
+      const nb = [[2, 0], [-2, 0], [0, 2], [0, -2]].map(([dx, dy]) => [x + dx, y + dy, dx, dy])
+        .filter(([nx, ny]) => nx > 0 && ny > 0 && nx < COLS - 1 && ny < ROWS - 1 && grid[ny][nx] === 1);
+      if (!nb.length) { st.pop(); continue; }
+      const [nx, ny, dx, dy] = nb[Math.floor(Math.random() * nb.length)];
+      grid[y + dy / 2][x + dx / 2] = 0; grid[ny][nx] = 0; st.push([nx, ny]);
+    }
+    // algunos atajos extra para que haya varios caminos
+    let k = Math.floor(COLS * ROWS * 0.05);
+    while (k-- > 0) {
+      const x = 1 + Math.floor(Math.random() * (COLS - 2)), y = 1 + Math.floor(Math.random() * (ROWS - 2));
+      if (grid[y][x] === 1 && ((grid[y][x - 1] === 0 && grid[y][x + 1] === 0) || (grid[y - 1][x] === 0 && grid[y + 1][x] === 0))) grid[y][x] = 0;
+    }
+  }
+
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const id = (x, y) => y * COLS + x;
+  function neighbors(x, y) {
+    const r = [];
+    for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (grid[ny] && grid[ny][nx] === 0) r.push([nx, ny]); }
+    return r;
+  }
+  function rebuild(prev, endId) {
+    const path = []; let c = endId;
+    while (c !== undefined && c !== -1) { path.push({ x: c % COLS, y: Math.floor(c / COLS) }); c = prev[c]; }
+    return path.reverse();
+  }
+  function bfs() {
+    const prev = new Array(COLS * ROWS).fill(undefined), order = [], q = [id(START.x, START.y)];
+    prev[q[0]] = -1;
+    for (let h = 0; h < q.length; h++) {
+      const c = q[h], x = c % COLS, y = Math.floor(c / COLS);
+      order.push({ x, y });
+      if (x === GOAL.x && y === GOAL.y) break;
+      for (const [nx, ny] of neighbors(x, y)) { const n = id(nx, ny); if (prev[n] === undefined) { prev[n] = c; q.push(n); } }
+    }
+    return { order, path: rebuild(prev, id(GOAL.x, GOAL.y)) };
+  }
+  function astar() {
+    const hf = (x, y) => Math.abs(x - GOAL.x) + Math.abs(y - GOAL.y);
+    const g = new Map(), prev = new Array(COLS * ROWS).fill(undefined), closed = new Set(), order = [];
+    const s = id(START.x, START.y); g.set(s, 0); prev[s] = -1;
+    const open = [{ c: s, f: hf(START.x, START.y) }];
+    while (open.length) {
+      let bi = 0; for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
+      const cur = open.splice(bi, 1)[0].c;
+      if (closed.has(cur)) continue;
+      closed.add(cur);
+      const x = cur % COLS, y = Math.floor(cur / COLS);
+      order.push({ x, y });
+      if (x === GOAL.x && y === GOAL.y) break;
+      for (const [nx, ny] of neighbors(x, y)) {
+        const n = id(nx, ny), ng = g.get(cur) + 1;
+        if (!g.has(n) || ng < g.get(n)) { g.set(n, ng); prev[n] = cur; open.push({ c: n, f: ng + hf(nx, ny) }); }
+      }
+    }
+    return { order, path: rebuild(prev, id(GOAL.x, GOAL.y)) };
+  }
+  function bench(fn) {                          // promedio de 200 ejecuciones (el reloj del navegador es grueso)
+    const N = 200, t = performance.now();
+    for (let i = 0; i < N; i++) fn();
+    return (performance.now() - t) / N;
+  }
+
+  function size() {
+    const wrap = $('#boardWrap'), availW = wrap.clientWidth - 20, availH = Math.max(280, window.innerHeight - 190);
+    cell = Math.max(10, Math.floor(Math.min(availW / COLS, availH / ROWS)));
+    const w = cell * COLS, h = cell * ROWS, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dirty = true;
+  }
+
+  function newGame() {
+    gen(); size();
+    player = { x: START.x, y: START.y }; steps = 0; t0 = 0; tEnd = 0; mode = 'ready'; viz = null; results = {};
+    $('#nameBox').innerHTML = ''; $('#nameBox').className = ''; $('#boardBox').hidden = true;
+    ['bBfs', 'bAstar'].forEach((i) => { $('#' + i).disabled = false; });
+    updateUI();
+  }
+
+  /* ---------- movimiento ---------- */
+  function move(d) {
+    if (mode !== 'ready' && mode !== 'play') return;
+    const [dx, dy] = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[d];
+    const nx = player.x + dx, ny = player.y + dy;
+    if (!grid[ny] || grid[ny][nx] !== 0) { ICI.beep(150, 0.04, 'square', 0.02); return; }
+    if (mode === 'ready') { mode = 'play'; t0 = performance.now(); }
+    player.x = nx; player.y = ny; steps++; dirty = true;
+    ICI.beep(420 + (steps % 5) * 20, 0.03, 'triangle', 0.025);
+    if (nx === GOAL.x && ny === GOAL.y) solved();
+  }
+  function solved() {
+    mode = 'solved'; tEnd = performance.now();
+    const ms = tEnd - t0;
+    results.me = { ms, steps };
+    ICI.stamp('algo'); ICI.beep(784, 0.2, 'triangle', 0.06);
+    const label = (ms / 1000).toFixed(1) + ' s';
+    const box = $('#nameBox'), bd = $('#boardBox');
+    bd.hidden = false; ICI.renderBoard(bd, 'algo', { title: '🏆 Mejores tiempos' });
+    if (ICI.qualifies('algo', ms, true)) {
+      ICI.nameEntry(box, (name) => {
+        if (name == null) return;
+        const idx = ICI.addScore('algo', { name, score: ms, label }, true);
+        ICI.renderBoard(bd, 'algo', { title: '🏆 Mejores tiempos', highlight: idx });
+      });
+    }
+    updateUI();
+  }
+
+  /* ---------- visualización de algoritmos ---------- */
+  function runViz(name) {
+    if (mode === 'viz') return;
+    if (mode === 'play' || mode === 'ready') { mode = 'gaveup'; tEnd = performance.now(); }
+    const fn = name === 'bfs' ? bfs : astar;
+    const out = fn(), ms = bench(fn);
+    viz = { name, order: out.order, path: out.path, i: 0, pi: 0, ms, explored: new Set() };
+    mode = 'viz'; updateUI();
+  }
+  function vizStep() {
+    if (!viz) return;
+    dirty = true;
+    if (viz.i < viz.order.length) {
+      const step = Math.max(1, Math.ceil(viz.order.length / 90));
+      for (let k = 0; k < step && viz.i < viz.order.length; k++, viz.i++) { const c = viz.order[viz.i]; viz.explored.add(id(c.x, c.y)); }
+    } else if (viz.pi < viz.path.length) {
+      viz.pi = Math.min(viz.path.length, viz.pi + 2);
+    } else {
+      results[viz.name] = { explored: viz.order.length, len: viz.path.length - 1, ms: viz.ms };
+      viz.done = true; ICI.stamp('algo'); ICI.beep(784, 0.15, 'triangle', 0.05);
+      mode = results.me ? 'solved' : 'gaveup'; updateUI();
+      lastViz = viz; viz = null;
+    }
+  }
+  let lastViz = null;
+
+  /* ---------- UI ---------- */
+  function fmtMs(ms) { return ms < 0.01 ? '< 0,01 ms' : ms.toFixed(ms < 1 ? 3 : 1).replace('.', ',') + ' ms'; }
+  function updateUI() {
+    // mientras se juega con el dedo no hay cursor; al terminar vuelve para elegir BFS / A*
+    if (window.HandUI) window.HandUI.pointer(!window.HandUI.active() || (mode !== 'ready' && mode !== 'play'));
+    $('#state').textContent = mode === 'ready' ? '¡Mueve para empezar!' : mode === 'play' ? 'Jugando…' : mode === 'solved' ? '¡Llegaste! 🎉' : mode === 'viz' ? 'El algoritmo piensa…' : 'Sin terminar';
+    $('#bBfs').disabled = $('#bAstar').disabled = mode === 'viz';
+    const rows = [];
+    if (results.me) rows.push('<div class="r me"><b>🙂 Tú</b><span>' + (results.me.ms / 1000).toFixed(1).replace('.', ',') + ' s · ' + results.me.steps + ' pasos</span></div>');
+    if (results.bfs) rows.push('<div class="r bfs"><b>🔵 BFS</b><span>revisó ' + results.bfs.explored + ' celdas · camino de ' + results.bfs.len + ' pasos<br>calculó en ' + fmtMs(results.bfs.ms) + '</span></div>');
+    if (results.astar) rows.push('<div class="r astar"><b>🟠 A*</b><span>revisó ' + results.astar.explored + ' celdas · camino de ' + results.astar.len + ' pasos<br>calculó en ' + fmtMs(results.astar.ms) + '</span></div>');
+    $('#res').innerHTML = rows.join('') || '<span class="hint">Aquí aparecerán los resultados. Puedes ver al algoritmo en cualquier momento.</span>';
+    let cmp = '';
+    if (results.me && (results.bfs || results.astar)) {
+      const a = results.astar || results.bfs;
+      cmp += '⏱ El algoritmo calculó la ruta <b>' + Math.max(1, Math.round(results.me.ms / Math.max(a.ms, 0.001))).toLocaleString('es-CL') + ' veces más rápido</b> que tú (la animación va en cámara lenta). ';
+    }
+    if (results.bfs && results.astar) {
+      const d = Math.round((1 - results.astar.explored / results.bfs.explored) * 100);
+      cmp += d > 0 ? 'A* revisó un <b>' + d + '% menos de celdas</b> que BFS y encontró un camino igual de corto: ser más inteligente = menos trabajo.' : 'En este laberinto A* y BFS revisaron casi lo mismo. ¡Prueba con uno nuevo!';
+    }
+    $('#cmp').innerHTML = cmp;
+  }
+
+  /* ---------- dibujo ---------- */
+  function draw() {
+    const w = cell * COLS, h = cell * ROWS;
+    ctx.fillStyle = '#0c142d'; ctx.fillRect(0, 0, w, h);
+    const v = viz || (mode !== 'ready' && mode !== 'play' ? lastViz : null);
+    const col = v && v.name === 'bfs' ? 'rgba(56,189,248,.5)' : 'rgba(251,146,60,.55)';
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      if (grid[y][x] === 1) { ctx.fillStyle = '#25346b'; ctx.fillRect(x * cell, y * cell, cell, cell); }
+      else if (v && v.explored.has(id(x, y))) { ctx.fillStyle = col; ctx.fillRect(x * cell, y * cell, cell, cell); }
+    }
+    if (v && v.pi > 0) {
+      ctx.fillStyle = '#fbbf24';
+      for (let i = 0; i < v.pi; i++) { const c = v.path[i]; ctx.fillRect(c.x * cell + cell * 0.2, c.y * cell + cell * 0.2, cell * 0.6, cell * 0.6); }
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = (cell * 0.85) + 'px ' + EMOJI;
+    ctx.fillText('🏁', (GOAL.x + 0.5) * cell, (GOAL.y + 0.55) * cell);
+    ctx.fillText('🙂', (player.x + 0.5) * cell, (player.y + 0.55) * cell);
+  }
+  function loop() {
+    vizStep();
+    if (mode === 'play') setClock(((performance.now() - t0) / 1000).toFixed(1) + ' s');
+    else if (mode === 'solved' && results.me) setClock((results.me.ms / 1000).toFixed(1) + ' s');
+    else if (mode === 'ready') setClock('0.0 s');
+    if (dirty) { dirty = false; draw(); }          // solo se redibuja cuando algo cambió
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- eventos ---------- */
+  const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', w: 'u', s: 'd', a: 'l', d: 'r', W: 'u', S: 'd', A: 'l', D: 'r' };
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.key in KEYS) { e.preventDefault(); move(KEYS[e.key]); }
+  });
+  document.querySelectorAll('.dpad button').forEach((b) => b.addEventListener('click', () => move(b.dataset.d)));
+  $('#bBfs').onclick = () => runViz('bfs');
+  $('#bAstar').onclick = () => runViz('astar');
+  $('#bNew').onclick = () => { lastViz = null; newGame(); };
+  window.addEventListener('resize', size);
+
+  // Control con la mano: apuntar con el índice mueve al jugador
+  const HU = window.HandUI; let lastDir = 0;
+  if (HU) {
+    HU.whenActive(() => { $('#hand').hidden = false; HU.pointer(mode !== 'ready' && mode !== 'play'); });
+    HU.on((lm, now) => {
+      if (!lm || (mode !== 'ready' && mode !== 'play')) return;
+      const d = HU.pointDir(lm);
+      if (d && now - lastDir > 240) { lastDir = now; move(d); }
+    });
+  }
+
+  newGame(); loop();
+})();
+</script>
+</body>
+</html>
